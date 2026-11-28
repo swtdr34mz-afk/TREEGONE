@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (TREEGONE) */
 #include "Look.h"
+#include "../SectionZoom.h"
 #include "BinaryData.h"
 #include <map>
 
@@ -192,6 +193,8 @@ void drawSection(juce::Graphics &g, juce::Rectangle<float> r, const juce::String
     using namespace juce;
     auto f = font(Face::title, 17.5f).withExtraKerningFactor(0.14f);   /* (spaced out, as the MPC skin's titles) */
     float tw = textWidth(f, title), cx = r.getCentreX(), gl = cx - tw * 0.5f - 7.0f, gr = cx + tw * 0.5f + 7.0f, rad = 10.0f;
+    if (title.isNotEmpty())   /* (the section zoom: its name is where a click shows the section large) */
+        szoom::record(r, Rectangle<float>(gl, r.getY() - 11.0f, gr - gl + 16.0f, 22.0f));
     Path p;
     p.startNewSubPath(gr, r.getY());
     p.lineTo(r.getRight() - rad, r.getY());

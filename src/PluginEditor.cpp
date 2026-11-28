@@ -1333,14 +1333,17 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
 void Panel::paint(juce::Graphics &g)
 {
     float sc = g.getInternalContext().getPhysicalPixelScaleFactor();
-    if (sc != backgroundScale || background.isNull()) {
-        backgroundScale = sc;
-        background = juce::Image(juce::Image::RGB, juce::jmax(1, (int)std::ceil(W * sc)), juce::jmax(1, (int)std::ceil(H * sc)), true);
+    /* (under the section zoom: the whole panel at the size without the zoom, the shown section sharp on top) */
+    float full = sharp.full(sc);
+    if (sharp.remake(background, backgroundScale, full)) {
+        backgroundScale = full;
+        background = juce::Image(juce::Image::RGB, juce::jmax(1, (int)std::ceil(W * full)), juce::jmax(1, (int)std::ceil(H * full)), true);
         juce::Graphics bg(background);
-        bg.addTransform(juce::AffineTransform::scale(sc));
-        paintBackground(bg, sc);
+        bg.addTransform(juce::AffineTransform::scale(full));
+        paintBackground(bg, full);
     }
     g.drawImage(background, getLocalBounds().toFloat(), juce::RectanglePlacement::stretchToFit);
+    sharp.draw(g, sc, backgroundScale, [this](juce::Graphics &zg, float d) { paintBackground(zg, d); });
 }
 
 void Panel::timerCallback()
@@ -1361,6 +1364,7 @@ TreegoneEditor::TreegoneEditor(TreegoneProcessor &p) : AudioProcessorEditor(&p),
 {
     addAndMakeVisible(panel);
     panel.setBounds(0, 0, TreegonePanel::W, TreegonePanel::H);
+    zoom.setSections(panel.zoomSections());   /* (the section zoom: a click on a section's name) */
     const double W = TreegonePanel::W, H = TreegonePanel::H;
     auto area = juce::Rectangle<int>(0, 0, 1920, 1080);
     if (auto *d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
@@ -1383,10 +1387,16 @@ TreegoneEditor::TreegoneEditor(TreegoneProcessor &p) : AudioProcessorEditor(&p),
 void TreegoneEditor::resized()
 {
     float s = (float)getWidth() / (float)TreegonePanel::W;
-    panel.setTransform(juce::AffineTransform::scale(s));
+    zoom.resized();                          /* (the panel\'s scale, or the zoomed section\'s) */
     if (!sized)
         return;
     proc.uiScale = s;
     proc.uiScaleSet = true;
     winsize::remember("TREEGONE", (double)s);
+}
+
+/* the section zoom's sections: each frame and its name, as the panel's picture draws them */
+std::vector<szoom::Section> TreegonePanel::zoomSections()
+{
+    return szoom::collect([this](juce::Graphics &g) { paintBackground(g, 1.0f); });
 }

@@ -84,6 +84,8 @@ gehalten wird, **VOLUME** stellt sie gegen die Akkorde ein. **+1 VOICE** an: der
 nimmt eine der sechs. Arp, Sequencer und Unison gelten nur für den oberen Teil. Der Split wird mit dem Programm
 gespeichert.
 
+**Section zoom:** click a section's name (OSCILLATORS or FILTER) and that section fills the window, sharp and fully playable. The X, ESC, a click beside it or on its name again brings the whole panel back.
+
 ## Build
 
 ```
