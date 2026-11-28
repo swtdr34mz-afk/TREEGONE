@@ -4,6 +4,11 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.1.0
+Sharing sounds made easy: the WRITE window has two new buttons.
+- **Folder** opens the folder with your own programs in Explorer, Finder or the file manager.
+- **Import...** takes in programs from someone else: pick one or more `.treegone` files, or a `.zip` of them. They show up in the list right away; a program you already have is not replaced.
+
 ## 1.0.12
 New: TREEGONE for Linux - VST3, LV2 and a standalone app (64-bit, built on Ubuntu 22.04). Checked with pluginval like the Windows version.
 
