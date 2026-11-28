@@ -13,6 +13,7 @@
 #pragma once
 #include "PluginProcessor.h"
 #include "ui/Look.h"
+#include "SectionZoom.h"
 
 class TreegonePanel : public juce::Component, public juce::FileDragAndDropTarget, private juce::Timer
 {
@@ -26,6 +27,8 @@ public:
     void filesDropped(const juce::StringArray &files, int, int) override;
 
     TreegoneProcessor &proc;
+    szoom::Sharp sharp;                      /* (the section zoom: the shown section drawn sharp) */
+    std::vector<szoom::Section> zoomSections();
 
     /* what the displays show */
     int shownParam = -1;                        /* a parameter in hand (-1: none) */
@@ -81,5 +84,6 @@ private:
     TreegoneProcessor &proc;
     juce::SharedResourcePointer<rvui::UiResources> resources;
     TreegonePanel panel;
+    szoom::Driver zoom{*this, panel, (float)TreegonePanel::W, (float)TreegonePanel::H, rvui::col::legend, rvui::col::legend, &panel.sharp};   /* (the section zoom) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TreegoneEditor)
 };
