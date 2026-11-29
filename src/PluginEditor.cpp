@@ -1102,13 +1102,19 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     drawMaple(g, {(float)W - wood, 0.0f, wood, (float)H}, 29);
     auto R = [](float x0, float y0, float x1, float y1) { return atR(x0, y0, x1 - x0, y1 - y0); };
     auto C = [](float x, float y, float w, float h) { return Rectangle<float>(w, h).withCentre(at(x, y)); };
-    auto legend = [&](float x, float y, const String &t, float size = 11.0f) {
-        drawLegend(g, t, C(x, y, 110, 16), size);
+    /* the legends a third larger than they were drawn at first (readable on a laptop's screen; what is too wide for
+     * its place is narrowed a little, never cut) */
+    const float LG = 1.3f;
+    auto legend = [&](float x, float y, const String &t, float size = 11.0f, float w = 130.0f) {
+        drawLegend(g, t, C(x, y, w, (size * LG + 3.0f) * (w < 100.0f ? 2.0f : 1.0f) + 3.0f), size * LG);
     };
     auto small = [&](Rectangle<float> r, const String &t, Justification j = Justification::centredLeft, float size = 9.5f) {
         g.setColour(col::legend);
-        g.setFont(font(Face::label, size));
-        g.drawText(t, r, j, false);
+        g.setFont(font(Face::title, size * LG));
+        auto rr = r.withSizeKeepingCentre(r.getWidth(), juce::jmax(r.getHeight(), size * LG + 4.0f));
+        if (j == Justification::centred)   /* (as wide as its text) */
+            rr = rr.withSizeKeepingCentre(juce::jmax(rr.getWidth(), GlyphArrangement::getStringWidth(g.getCurrentFont(), t) + 4.0f), rr.getHeight());
+        g.drawFittedText(t, rr.toNearestInt(), j, 1, 0.7f);
     };
     /* the frames */
     struct S {
@@ -1225,8 +1231,8 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         legend(1520, 136, "RESONANCE");
         legend(1595, 136, "ENV AMT");
         legend(1660, 75, "2 POLE", 9.5f);
-        small(atR(1645.0f, 94.0f, 15.0f, 10.0f), "Half", Justification::centred, 7.5f);
-        small(atR(1660.0f, 94.0f, 15.0f, 10.0f), "Full", Justification::centred, 7.5f);
+        small(atR(1638.0f, 94.0f, 15.0f, 10.0f), "Half", Justification::centred, 7.5f);
+        small(atR(1667.0f, 94.0f, 15.0f, 10.0f), "Full", Justification::centred, 7.5f);
         legend(1660, 146, "KEYBOARD", 9.0f);
         const char *e[4] = {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"};
         for (int i = 0; i < 4; i++) {
@@ -1310,8 +1316,8 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     legend(1655, 590, "VINTAGE", 9.0f);
     legend(1725, 590, "PAN SPREAD", 9.0f);
     legend(1795, 590, "PGM VOLUME", 9.0f);
-    legend(1850, 578, "P WHL RANGE", 8.5f);
-    legend(1905, 578, "KEY MODE", 8.5f);
+    legend(1850, 583, "P WHL\nRANGE", 8.5f, 54.0f);
+    legend(1905, 583, "KEY\nMODE", 8.5f, 54.0f);
     /* the name: TREEGONE, as a maker sets its own; the tag beside it */
     {
         auto f = font(Face::logo, 44.0f).withExtraKerningFactor(0.12f);
