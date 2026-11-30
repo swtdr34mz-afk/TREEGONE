@@ -147,8 +147,12 @@ void drawButton(juce::Graphics &g, juce::Rectangle<float> r, bool on, bool down,
         lit.addColour(0.5, Colour(0xffff4a1c));
         g.setGradientFill(lit);
     } else
-        g.setGradientFill(ColourGradient(Colour(0xff2c2c30), face.getX(), face.getY(), Colour(0xff151517), face.getX(), face.getBottom(), false));
+        g.setGradientFill(ColourGradient(Colour(0xff4a4a50), face.getX(), face.getY(), Colour(0xff26262a), face.getX(), face.getBottom(), false));
     g.fillRoundedRectangle(face, 1.8f);
+    if (!on) {   /* (a light rim: the cap seen at once on the black panel) */
+        g.setColour(Colours::white.withAlpha(0.16f));
+        g.drawRoundedRectangle(face.reduced(0.4f), 1.8f, 1.0f);
+    }
     /* the fine grid of a Rev2 button's face */
     g.setColour(on ? Colour(0x40a00a00) : Colour(0x30000000));
     for (float x = face.getX() + 2.0f; x < face.getRight() - 1.0f; x += 2.6f)
