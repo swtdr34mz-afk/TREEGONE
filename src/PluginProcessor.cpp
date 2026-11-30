@@ -45,7 +45,40 @@ TreegoneProcessor::TreegoneProcessor()
     loadUserPrograms();
     live = FACTORY[0];
     applyProgram(FACTORY[0], true);
+    setupRemote();
 }
+
+/* the phone remote: filter, envelopes, effects, arp / seq / unison / glide, HOLD, PANIC and the programs (< >) */
+void TreegoneProcessor::setupRemote()
+{
+    using K = swtd::remote::Kind;
+    for (auto [id, label] : {std::pair{"cutoff", "Cutoff"}, {"reso", "Resonance"}, {"f_env_amt", "Env Amount"}, {"f_key", "Keyboard"},
+                             {"fdbk_drive", "Fdbk / Drive"}, {"distortion", "Distortion"}})
+        remote.addParam(id, label, "FILTER");
+    for (auto [id, label] : {std::pair{"f_att", "F Attack"}, {"f_dec", "F Decay"}, {"f_sus", "F Sustain"}, {"f_rel", "F Release"},
+                             {"a_att", "A Attack"}, {"a_dec", "A Decay"}, {"a_sus", "A Sustain"}, {"a_rel", "A Release"}})
+        remote.addParam(id, label, "ENVELOPES");
+    for (auto [id, label] : {std::pair{"fxa_mix", "FX A Mix"}, {"fxb_mix", "FX B Mix"}, {"lfo_amt", "LFO Amount"}, {"vintage", "Vintage"},
+                             {"pan_spread", "Pan Spread"}, {"pgm_vol", "Volume"}})
+        remote.addParam(id, label, "FX");
+    remote.addParam("arp_on", "Arp", "PERFORM", K::toggle);
+    remote.addParam("seq_on", "Seq", "PERFORM", K::toggle);
+    remote.addParam("unison", "Unison", "PERFORM", K::toggle);
+    remote.addParam("glide", "Glide", "PERFORM", K::toggle);
+    remote.addParam("uni_detune", "Detune", "PERFORM");
+    remote.addParam("glide_rate", "Glide Rate", "PERFORM");
+    remote.addAction("hold", "Hold", "PERFORM", [this] { command(C_HOLD, holdNow.load() ? 0 : 1); }, K::pad);
+    remote.setLitGetter("hold", [this] { return holdNow.load(); });
+    remote.addAction("panic", "Panic", "PERFORM", [this] { command(C_PANIC); }, K::pad);
+    remote.setPresetHooks([this](int d) {
+                              const int n = programCount();
+                              if (n > 0)
+                                  setCurrentProgram((juce::jlimit(0, n - 1, getCurrentProgram()) + d + n) % n);
+                          },
+                          [this] { return programName(); });
+    remote.start();
+}
+
 
 int TreegoneProcessor::value(int p) const { return (int)std::lround(params[p]->convertFrom0to1(params[p]->getValue())); }
 void TreegoneProcessor::setValue(int p, int v)

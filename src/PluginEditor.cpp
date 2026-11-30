@@ -1028,6 +1028,9 @@ void Panel::build()
             button(PG + 1300.0f + 58.0f * (float)(d % 5), 478.0f + 56.0f * (float)(d / 5), [this, d] { selectDigit(d); },
                    [this, d] { return proc.numberInSource(proc.getCurrentProgram()) % 10 == d; });
         button(PG + 1300, 612, [this] { writeDialog(); }, [] { return false; });
+        /* PHONE: the phone remote's QR code (lit while the remote is on) */
+        button(PG + 1498, 612, [this] { proc.remote.showPanel(*this, juce::Rectangle<int>(44, 26).withCentre(at(PG + 1498, 612).toInt())); },
+               [this] { return proc.remote.isEnabled(); });
         auto *gb = button(PG + 1366, 612, [] {}, [] { return false; });
         gb->setComponentID("globals");
         button(PG + 1432, 612, [this] { loadSyx(); }, [] { return false; });
@@ -1296,6 +1299,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     legend(PG + 1300, 630, "WRITE", 9.0f);
     legend(PG + 1366, 630, "GLOBALS", 9.0f);
     legend(PG + 1432, 630, "LOAD SYX", 9.0f);
+    legend(PG + 1498, 630, "PHONE", 9.0f);
     legend(PG + 1600, 496, "SOURCE", 9.0f);
     {
         const char *sn[3] = {"TREEGONE", "TRIGON .SYX", "USER"};

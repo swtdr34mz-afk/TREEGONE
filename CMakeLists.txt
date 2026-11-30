@@ -69,7 +69,7 @@ juce_add_binary_data(TreegoneData SOURCES
     res/swtdr34mz-tag.png)
 
 set(TREEGONE_SOURCES
-    src/PluginProcessor.cpp
+    swtd-remote/SwtdRemote.cpp src/PluginProcessor.cpp
     src/PluginEditor.cpp
     src/ui/Look.cpp
     dsp/Engine.cpp
@@ -77,7 +77,7 @@ set(TREEGONE_SOURCES
     dsp/Presets.cpp
     dsp/Sysex.cpp)
 target_sources(Treegone PRIVATE ${TREEGONE_SOURCES})
-target_include_directories(Treegone PRIVATE dsp src)
+target_include_directories(Treegone PRIVATE dsp src swtd-remote)
 
 target_compile_definitions(Treegone PUBLIC
     JUCE_WEB_BROWSER=0
@@ -98,7 +98,7 @@ option(TREEGONE_SNAPSHOT "build TreegoneShot, the editor's picture" OFF)
 if(TREEGONE_SNAPSHOT)
     juce_add_console_app(TreegoneShot PRODUCT_NAME "TreegoneShot")
     target_sources(TreegoneShot PRIVATE tools/snapshot.cpp ${TREEGONE_SOURCES})
-    target_include_directories(TreegoneShot PRIVATE dsp src)
+    target_include_directories(TreegoneShot PRIVATE dsp src swtd-remote)
     target_compile_definitions(TreegoneShot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1
         JucePlugin_Build_Standalone=0)
     target_link_libraries(TreegoneShot PRIVATE TreegoneData juce::juce_audio_utils juce::juce_recommended_config_flags)
