@@ -11,6 +11,7 @@
  * effects. A line beside the program display (TREEGONE's) spells out the program's name and what was touched. A
  * Trigon .syx file dropped on the panel (or LOAD SYX) brings its programs in. */
 #pragma once
+#include "TipsText.h"
 #include "PluginProcessor.h"
 #include "ui/Look.h"
 #include "SectionZoom.h"
@@ -85,5 +86,8 @@ private:
     juce::SharedResourcePointer<rvui::UiResources> resources;
     TreegonePanel panel;
     szoom::Driver zoom{*this, panel, (float)TreegonePanel::W, (float)TreegonePanel::H, rvui::col::legend, rvui::col::legend, &panel.sharp};   /* (the section zoom) */
+    /* tooltips (the control under the mouse: its name and the manual's line) and the ? button (SwtdHelp.h) */
+    swtd::Tips tips { this, "treegone", kTips };
+    swtd::HelpButton help { "treegone" };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TreegoneEditor)
 };
