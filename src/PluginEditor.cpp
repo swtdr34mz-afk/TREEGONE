@@ -709,7 +709,17 @@ void Panel::filesDropped(const juce::StringArray &files, int, int)
  * as the code gives it; under it CLOCK, EFFECTS, ARPEGGIATOR (given at x from 1702, moved down) and the
  * PROGRAMS (PG + x: given where they are); at the bottom the strip (given at y from 440). */
 constexpr float PG = 5000.0f;
-static juce::Point<float> at(float x, float y)
+/* the layout as first drawn (1760 x 800), then its places drawn closer together (the panel 1650 x 750, the controls
+ * and the legends the size they were): less empty space, so a window of the same width shows everything larger */
+static juce::Point<float> atWide(float x, float y);
+constexpr float SQ_Y = 750.0f / 800.0f;
+static juce::Point<float> squeeze(juce::Point<float> p)   /* (a place on the wide panel: on this one) */
+{
+    constexpr float WOOD = 24.0f, SX = (1650.0f - 2.0f * WOOD) / (1760.0f - 2.0f * WOOD);
+    return {WOOD + (p.x - WOOD) * SX, p.y * SQ_Y};
+}
+static juce::Point<float> at(float x, float y) { return squeeze(atWide(x, y)); }
+static juce::Point<float> atWide(float x, float y)
 {
     if (x >= PG)
         return {X0 + x - PG, y};
@@ -1100,7 +1110,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     drawPanelFace(g, face, sc);
     drawMaple(g, {0.0f, 0.0f, wood, (float)H}, 11);
     drawMaple(g, {(float)W - wood, 0.0f, wood, (float)H}, 29);
-    auto R = [](float x0, float y0, float x1, float y1) { return atR(x0, y0, x1 - x0, y1 - y0); };
+    auto R = [](float x0, float y0, float x1, float y1) { return juce::Rectangle<float>(at(x0, y0), at(x1, y1)); };
     auto C = [](float x, float y, float w, float h) { return Rectangle<float>(w, h).withCentre(at(x, y)); };
     /* the legends a third larger than they were drawn at first (readable on a laptop's screen; what is too wide for
      * its place is narrowed a little, never cut) */
@@ -1139,7 +1149,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     legend(338, 100, "LFO SYNC", 9.5f);
     legend(410, 135, "SHAPE");
     for (int i = 0; i < NLFOSHAPE; i++)
-        small(C(500, 66.0f + 14.0f * (float)i, 70, 13), LFOSHAPE_NAME[i]);
+        small(C(508, 66.0f + 14.0f * (float)i, 70, 13), LFOSHAPE_NAME[i]);
     legend(575, 135, "AMOUNT");
     {
         const char *d[8] = {"FREQ 1", "FREQ 2", "FREQ 3", "PW 1", "PW 2", "PW 3", "FILTER", "AMP"};
@@ -1173,7 +1183,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
             /* the wave symbols over their buttons */
             g.setColour(col::legend);
             auto sym = [&](float x, int k) {
-                float cx = at(x, y).x, cy = y - 22.0f, w = 9.0f, h = 6.0f;
+                float cx = at(x, y).x, cy = at(x, y).y - 22.0f * SQ_Y, w = 9.0f, h = 6.0f;
                 Path p;
                 if (k == 0) {
                     p.startNewSubPath(cx - w, cy + h);
@@ -1202,7 +1212,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
             else {
                 /* osc 3: sawtooth and reverse sawtooth, an LED each */
                 Path p;
-                float cx = at(909.0f, y).x, cy = y - 40.0f;
+                float cx = at(909.0f, y).x, cy = at(909.0f, y).y - 40.0f * SQ_Y;
                 p.startNewSubPath(cx - 5, cy + 4);
                 p.lineTo(cx + 5, cy - 4);
                 p.lineTo(cx + 5, cy + 4);
@@ -1267,7 +1277,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         small(atR(1928.0f, 305.5f + 13.0f * (float)i, 60.0f, 13.0f), ARPMODE_NAME[i], Justification::centredLeft, 8.5f);
     /* the strip */
     g.setColour(col::frame.withAlpha(0.9f));
-    g.drawLine(X0 + 12.0f, 668.0f, X0 + 1695.0f, 668.0f, 1.2f);
+    g.drawLine(juce::Line<float>(squeeze({X0 + 12.0f, 668.0f}), squeeze({X0 + 1695.0f, 668.0f})), 1.2f);
     legend(92, 595, "TRANSPOSE", 9.5f);
     legend(45, 578, "DOWN", 8.5f);
     legend(140, 578, "UP", 8.5f);
@@ -1326,12 +1336,12 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         Path p;
         ga.createPath(p);
         auto b = p.getBounds();
-        p.applyTransform(AffineTransform::translation(at(2015.0f, 500.0f).x - b.getWidth() * 0.5f - b.getX(), 690.0f - b.getY()));
+        p.applyTransform(AffineTransform::translation(at(2015.0f, 500.0f).x - b.getWidth() * 0.5f - b.getX(), squeeze({0.0f, 690.0f}).y - b.getY()));
         g.setColour(col::legend);
         g.fillPath(p);
-        small(Rectangle<float>(at(2015.0f, 500.0f).x - 130.0f, 737.0f, 260.0f, 12.0f), "6-VOICE  3-VCO  POLYPHONIC SYNTHESIZER",
+        small(Rectangle<float>(at(2015.0f, 500.0f).x - 130.0f, squeeze({0.0f, 737.0f}).y, 260.0f, 12.0f), "6-VOICE  3-VCO  POLYPHONIC SYNTHESIZER",
               Justification::centred, 8.5f);
-        drawTag(g, Rectangle<float>(at(2015.0f, 500.0f).x - 40.0f, 752.0f, 80.0f, 32.0f));
+        drawTag(g, Rectangle<float>(at(2015.0f, 500.0f).x - 40.0f, squeeze({0.0f, 752.0f}).y, 80.0f, 32.0f));
     }
     for (float x : {(float)wood + 14.0f, (float)W - wood - 14.0f})
         for (float y : {12.0f, (float)H - 12.0f})

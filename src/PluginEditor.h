@@ -18,7 +18,7 @@
 class TreegonePanel : public juce::Component, public juce::FileDragAndDropTarget, private juce::Timer
 {
 public:
-    static constexpr int W = 1760, H = 800;
+    static constexpr int W = 1650, H = 750;   /* (the layout drawn closer together: PluginEditor.cpp, at()) */
     explicit TreegonePanel(TreegoneProcessor &);
     ~TreegonePanel() override;
     void paint(juce::Graphics &) override;
