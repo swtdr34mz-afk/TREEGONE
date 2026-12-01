@@ -43,8 +43,11 @@ public:
     {
         /* its scale and its body are printed and rendered with the panel (its shadow falls past its bounds): here only
          * its line, drawn each time */
-        rvart::knobPointer(g, capOf(getLocalBounds().toFloat()), juce::jlimit(0.0f, 1.0f, shownPos), 2.4f / juce::MathConstants<float>::pi,
-                           rvart::BLACK, 1 + getX() * 7 + getY() * 131);
+        if (rvui::col::theme == 4)   /* (the skin: its knob's line) */
+            rvui::drawKnobPointer(g, getLocalBounds().toFloat(), juce::jlimit(0.0f, 1.0f, shownPos), false);
+        else
+            rvart::knobPointer(g, capOf(getLocalBounds().toFloat()), juce::jlimit(0.0f, 1.0f, shownPos), 2.4f / juce::MathConstants<float>::pi,
+                               rvart::BLACK, 1 + getX() * 7 + getY() * 131);
     }
     bool isBipolar() const { return bipolar; }
     /* the knob itself in its square (the scale round it) */
@@ -168,7 +171,10 @@ public:
     {
         /* its body is rendered with the panel; here only what changes: lit (red through its fine grid), pressed, under
          * the mouse */
-        drawButtonLight(g, capOf(getLocalBounds().toFloat()), lit, down, isMouseOver());
+        if (rvui::col::theme == 4)   /* (the skin: the whole button, bevelled, drawn each time) */
+            rvui::drawButton(g, getLocalBounds().toFloat().reduced(1.0f), lit, down, isMouseOver());
+        else
+            drawButtonLight(g, capOf(getLocalBounds().toFloat()), lit, down, isMouseOver());
     }
     static juce::Rectangle<float> capOf(juce::Rectangle<float> r) { return r.reduced(1.0f); }
     bool isLit() const { return lit; }
@@ -340,13 +346,13 @@ public:
         g.setColour(Colours::black);
         g.drawRoundedRectangle(r, 2.0f, 1.2f);
         auto in = r.reduced(9.0f, 4.0f);
-        Colour on(0xffff3a1e);
+        Colour on = col::accent;   /* (TREEGONE's displays: its light) */
         auto line = [&](const String &s, Rectangle<float> a, float h, float alpha) {
             g.setFont(font(Face::mono, h));
             g.setColour(on.withAlpha(0.25f * alpha));
             for (auto o : {Point<float>(-0.8f, 0.0f), Point<float>(0.8f, 0.0f), Point<float>(0.0f, 0.8f)})
                 g.drawText(s, a.translated(o.x, o.y), Justification::centredLeft, true);
-            g.setColour(on.interpolatedWith(Colour(0xffffb090), 0.2f).withAlpha(alpha));
+            g.setColour(on.interpolatedWith(Colours::white, 0.25f).withAlpha(alpha));
             g.drawText(s, a, Justification::centredLeft, true);
         };
         line(top, in.removeFromTop(in.getHeight() * 0.5f), 17.0f, 1.0f);
@@ -866,7 +872,25 @@ static juce::Point<float> squeeze(juce::Point<float> p)   /* (a place on the wid
     constexpr float WOOD = 24.0f, SX = (1650.0f - 2.0f * WOOD) / (1760.0f - 2.0f * WOOD);
     return {WOOD + (p.x - WOOD) * SX, p.y * SQ_Y};
 }
-static juce::Point<float> at(float x, float y) { return squeeze(atWide(x, y)); }
+/* TREEGONE's own arrangement: the blocks of the first layout moved to their places (the programs, the effects, the
+ * clock and the arpeggiator on top; the oscillators, the filter and amplifier, LFO and poly mod, after touch in the
+ * middle; LOW SPLIT, the playing controls and the output at the bottom) */
+static juce::Point<float> arrange(juce::Point<float> p)
+{
+    float dx = 0.0f, dy = 0.0f;
+    if (p.y < 440.0f) {
+        dy = 248.0f;
+        dx = p.x < 219.0f ? 1505.0f : p.x < 667.0f ? 875.0f : p.x < 1265.0f ? -633.0f : -636.0f;
+    } else if (p.y < 668.0f) {
+        dy = -406.0f;
+        dx = p.x < 180.0f ? 1254.0f : p.x < 566.0f ? 724.0f : p.x < 862.0f ? 867.0f : -826.0f;
+    } else {
+        dy = 6.0f;
+        dx = p.x < 565.0f ? 446.0f : p.x < 1003.0f ? 400.0f : p.x < 1440.0f ? -966.0f : 0.0f;
+    }
+    return {p.x + dx, p.y + dy};
+}
+static juce::Point<float> at(float x, float y) { return squeeze(arrange(atWide(x, y))); }
 static juce::Point<float> atWide(float x, float y)
 {
     if (x >= PG)
@@ -949,6 +973,10 @@ void Panel::build()
         }, [] { return rvart::isHQ(); });
         gb->setBounds(juce::Rectangle<float>(BW, BH).withCentre(atStrip(GRAPHICS_X, LIGHT_Y)).toNearestInt());
         gb->label = "GRAPHICS HQ";
+        if (col::theme == 4) {   /* (the skin draws its knobs and buttons itself: no lamp scenes, no rendering quality to choose) */
+            lb->setVisible(false);
+            gb->setVisible(false);
+        }
     }
     /* VOLUME, AFTERTOUCH */
     {
@@ -1272,17 +1300,9 @@ void Panel::build()
 void Panel::paintBackground(juce::Graphics &g, float sc)
 {
     using namespace juce;
-    const float wood = 24.0f;                /* (the end cheeks: TREEGONE's own, anodised aluminium where the Trigon has maple) */
-    auto face = Rectangle<float>(wood, 0.0f, (float)W - 2.0f * wood, (float)H);
+    const float wood = 0.0f;   /* (TREEGONE's own chassis: no wooden cheeks) */
+    auto face = Rectangle<float>(0.0f, 0.0f, (float)W, (float)H);
     drawPanelFace(g, face, sc);
-    rvart::lampFalloff(g, face);
-    drawMetalCheek(g, {0.0f, 0.0f, wood, (float)H}, false, 11);
-    drawMetalCheek(g, {(float)W - wood, 0.0f, wood, (float)H}, true, 29);
-    for (float x : {wood, (float)W - wood}) {
-        bool left = x < 100.0f;
-        g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.55f), x, 0.0f, Colours::transparentBlack, x + (left ? 10.0f : -10.0f), 0.0f, false));
-        g.fillRect(left ? Rectangle<float>(x, 0.0f, 10.0f, (float)H) : Rectangle<float>(x - 10.0f, 0.0f, 10.0f, (float)H));
-    }
     auto R = [](float x0, float y0, float x1, float y1) { return juce::Rectangle<float>(at(x0, y0), at(x1, y1)); };
     auto C = [](float x, float y, float w, float h) { return Rectangle<float>(w, h).withCentre(at(x, y)); };
     /* the legends a third larger than they were drawn at first (readable on a laptop's screen; what is too wide for
@@ -1308,10 +1328,16 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     const S secs[] = {{12, 160, 182, 428, "AFTER TOUCH"},  {196, 30, 630, 210, "LFO"},       {196, 225, 630, 428, "POLYMOD"},
                       {645, 30, 1228, 428, "OSCILLATORS"}, {1243, 30, 1695, 250, "FILTER"},  {1243, 265, 1695, 428, "AMPLIFIER"},
                       {1708, 30, 1840, 250, "CLOCK"},      {1853, 30, 2226, 250, "EFFECTS"}, {1708, 265, 1990, 428, "ARPEGGIATOR"}};
-    for (auto &s : secs)
-        drawSection(g, R(s.x0, s.y0, s.x1, s.y1), s.t);
-    legend(95, 40, "VOLUME", 13.0f);
-    legend(95, 256, "AMOUNT");
+    for (auto &s : secs) {
+        auto r = R(s.x0, s.y0, s.x1, s.y1);
+        if (String(s.t) == "ARPEGGIATOR")   /* (as tall as its row: the programs' frame) */
+            r = r.withBottom(at(PG + 838, 660).y);
+        drawSection(g, r, s.t);
+    }
+    drawSection(g, R(12, 36, 182, 132), "VOLUME");
+    drawSection(g, R(12, 500, 482, 608), "PLAY", true);
+    drawSection(g, R(1545, 500, 1935, 608), "OUTPUT");
+    legend(95, 251, "AMOUNT");
     {
         const char *at[8] = {"FREQ 1", "FREQ 2", "FREQ 3", "FILTER", "AMP", "LFO", "FX MIX A", "FX MIX B"};
         const float xs[3] = {45, 95, 145};
@@ -1451,7 +1477,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         small(atR(1928.0f, 305.5f + 13.0f * (float)i, 60.0f, 13.0f), ARPMODE_NAME[i], Justification::centredLeft, 8.5f);
     /* the strip */
     g.setColour(col::frame.withAlpha(0.9f));
-    g.drawLine(juce::Line<float>(squeeze({X0 + 12.0f, 668.0f}), squeeze({X0 + 1695.0f, 668.0f})), 1.2f);
+    /* (no line over the strip: the bottom row has its own frames) */
     legend(92, 595, "TRANSPOSE", 9.5f);
     legend(45, 578, "DOWN", 8.5f);
     legend(140, 578, "UP", 8.5f);
@@ -1475,14 +1501,12 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     legend(PG + 1370, 760, "+1 VOICE", 9.0f);
     /* the program block */
     drawSection(g, R(PG + 838, 440, PG + 1695, 660), "PROGRAMS");
-    small(C(PG + 900, 548, 70, 11), "Decrement", Justification::centred, 8.0f);
-    legend(PG + 900, 561, "BANK", 9.0f);
+    legend(PG + 900, 566, "BANK", 9.0f);
     legend(PG + 900, 615, "SELECT", 9.0f);
     legend(PG + 1052, 621, "BANK  PROGRAM", 9.0f);
     legend(PG + 962, 537, "PREV", 9.0f);
     legend(PG + 1142, 537, "NEXT", 9.0f);
-    small(C(PG + 1204, 548, 70, 11), "Increment", Justification::centred, 8.0f);
-    legend(PG + 1204, 561, "TENS", 9.0f);
+    legend(PG + 1204, 566, "TENS", 9.0f);
     legend(PG + 1204, 615, "SELECT", 9.0f);
     for (int d = 0; d < 10; d++)
         legend(PG + 1300.0f + 58.0f * (float)(d % 5), 500.0f + 56.0f * (float)(d / 5), String(d), 11.0f);
@@ -1502,6 +1526,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     legend(1795, 590, "PGM VOLUME", 9.0f);
     legend(1850, 583, "P WHL\nRANGE", 8.5f, 54.0f);
     legend(1905, 583, "KEY\nMODE", 8.5f, 54.0f);
+    if (col::theme != 4)
     for (auto [x, t, w] : {std::tuple<float, const char *, float>{LIGHT_X, "LIGHT", 130.0f}, {GRAPHICS_X, "GRAPHICS\nHQ", 54.0f}})
         drawLegend(g, t, Rectangle<float>(w, (9.0f * LG + 3.0f) * (w < 100.0f ? 2.0f : 1.0f) + 3.0f).withCentre(atStrip(x, LIGHT_Y + (w < 100.0f ? 23.0f : 18.0f))), 9.0f * LG);
     /* the name: TREEGONE's own lettering, wide-set, an amber rule under it; the tag beside it */
@@ -1513,15 +1538,43 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         Path p;
         ga.createPath(p);
         auto b = p.getBounds();
-        float top = squeeze({0.0f, 688.0f}).y;
-        p.applyTransform(AffineTransform::translation(cx - b.getWidth() * 0.5f - b.getX(), top - b.getY()));
-        g.setColour(col::legend);
-        g.fillPath(p);
-        g.setColour(col::accent);
-        g.fillRect(Rectangle<float>(cx - b.getWidth() * 0.5f, top + b.getHeight() + 6.0f, b.getWidth(), 2.0f));
-        g.setFont(font(Face::title, 12.5f).withExtraKerningFactor(0.12f));
-        g.drawText("6 VOICES  3 OSCILLATORS", Rectangle<float>(cx - 150.0f, top + b.getHeight() + 11.0f, 300.0f, 16.0f), Justification::centred, false);
-        drawTag(g, Rectangle<float>(cx - 40.0f, squeeze({0.0f, 752.0f}).y + 4.0f, 80.0f, 32.0f));
+        p.applyTransform(AffineTransform::translation(at(2015.0f, 500.0f).x - b.getWidth() * 0.5f - b.getX(), squeeze({0.0f, 690.0f}).y - b.getY()));
+        if (col::theme == 4) {   /* (the spectrum's colours: red at the top, yellow, green at the foot; a black outline) */
+            auto pb = p.getBounds();
+            /* (flame: pale yellow at the top, orange, a red foot - bevelled - a lit edge up left, a shadow down right, a glint across its upper half) */
+            g.setColour(Colours::black);
+            g.fillPath(p, AffineTransform::translation(2.0f, 2.0f));
+            g.setColour(Colour(0xfffff2b0));
+            g.fillPath(p, AffineTransform::translation(-1.0f, -1.0f));
+            ColourGradient rb(Colour(0xfffff176), 0.0f, pb.getY(), Colour(0xffd8200c), 0.0f, pb.getBottom(), false);
+            rb.addColour(0.35, Colour(0xffffc81e));
+            rb.addColour(0.70, Colour(0xffff7a12));
+            g.setGradientFill(rb);
+            g.fillPath(p);
+            {
+                Graphics::ScopedSaveState ss(g);
+                g.reduceClipRegion(p);
+                g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.35f), pb.getX(), pb.getY(), Colours::white.withAlpha(0.0f), pb.getX(), pb.getCentreY(), false));
+                g.fillRect(pb.withHeight(pb.getHeight() * 0.48f));
+            }
+        } else if (col::theme == 3) {   /* (chrome, slanted, as on an 80s cockpit) */
+            auto pb = p.getBounds();
+            p.applyTransform(AffineTransform::shear(-0.25f, 0.0f).translated(0.25f * pb.getCentreY(), 0.0f));
+            pb = p.getBounds();
+            ColourGradient chrome(Colour(0xfff4f8ff), 0.0f, pb.getY(), Colour(0xff6f7fb0), 0.0f, pb.getBottom(), false);
+            chrome.addColour(0.48, Colour(0xffc9d4f0));
+            chrome.addColour(0.52, Colour(0xff2a3266));
+            g.setColour(Colour(0xffe5163a));
+            g.fillPath(p, AffineTransform::translation(2.5f, 2.5f));
+            g.setGradientFill(chrome);
+            g.fillPath(p);
+        } else {
+            g.setColour(col::legend);
+            g.fillPath(p);
+        }
+        small(Rectangle<float>(at(2015.0f, 500.0f).x - 130.0f, squeeze({0.0f, 737.0f}).y, 260.0f, 12.0f), "6-VOICE  3-VCO  POLYPHONIC SYNTHESIZER",
+              Justification::centred, 8.5f);
+        drawTag(g, Rectangle<float>(at(2015.0f, 500.0f).x - 40.0f, squeeze({0.0f, 752.0f}).y, 80.0f, 32.0f));
     }
     for (float x : {(float)wood + 14.0f, (float)W - wood - 14.0f})
         for (float y : {12.0f, (float)H - 12.0f})
@@ -1533,6 +1586,12 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     for (auto *c : getChildren())
         if (c->isVisible())
             keepOut.push_back(c->getBounds().toFloat());
+    if (col::theme == 4) {   /* (the skin: its knobs drawn into the panel, their lines and the buttons by themselves) */
+        for (auto *c : getChildren())
+            if (auto *kn = dynamic_cast<Knob *>(c); kn != nullptr && kn->isVisible())
+                drawKnob(g, kn->getBounds().toFloat(), 0.5f, kn->isBipolar(), false, false);
+        return;
+    }
     rvart::wear(g, face, 1.0f / sc, {at(1440, 92), at(1520, 92), at(1595, 92), at(270, 95), at(95, 95)}, keepOut);
     rvart::lampReflection(g, face, 1.0f / sc);
     /* the knobs and the buttons, rendered with their shadows on the sheet (each a little different); their lines,
@@ -1676,7 +1735,7 @@ TreegoneEditor::TreegoneEditor(TreegoneProcessor &p) : AudioProcessorEditor(&p),
     sized = true;
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
     addAndMakeVisible(help);
-    help.place(0.9f, 0.839f, 0.011f);
+    help.place(0.988f, 0.47f, 0.011f);
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(c, pt);
         swtd::Found f;
@@ -1687,7 +1746,7 @@ TreegoneEditor::TreegoneEditor(TreegoneProcessor &p) : AudioProcessorEditor(&p),
 
 void TreegoneEditor::resized()
 {
-    help.place(0.9f, 0.839f, 0.011f);
+    help.place(0.988f, 0.47f, 0.011f);
     float s = (float)getWidth() / (float)TreegonePanel::W;
     zoom.resized();                          /* (the panel\'s scale, or the zoomed section\'s) */
     if (!sized)

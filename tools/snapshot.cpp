@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "ui/Look.h"
 
 int main(int argc, char **argv)
 {
@@ -40,6 +41,8 @@ int main(int argc, char **argv)
         proc.setStateInformation(st.getData(), (int)st.getSize());
         std::printf("processed: peak %.3f, state %d bytes, %d programs\n", peak, (int)st.getSize(), proc.programCount());
     }
+    if (auto *t = std::getenv("TREEGONE_THEME"))   /* (a look at another of the themes) */
+        rvui::setTheme(std::atoi(t));
     std::unique_ptr<juce::AudioProcessorEditor> ed(proc.createEditor());
     ed->setSize(TreegonePanel::W, TreegonePanel::H);
     for (auto *c : ed->getChildren())
