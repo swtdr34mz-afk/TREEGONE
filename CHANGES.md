@@ -4,6 +4,9 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.5.1
+- Fix: the window no longer opens larger than your screen. A fresh install (or a size kept from a bigger screen) now opens at most about 86 % of the screen wide and 78 % high, so the title bar and the resize corner stay in reach - e.g. in Cubase. (Thanks jptoojptoo for the report!)
+
 ## 1.5.0
 - New look, TREEGONE's own: knobs and buttons rendered with real light and shadow, each one a little different, on a deep black panel.
 - Amber section frames, an own TREEGONE lettering, end cheeks of dark anodised aluminium instead of wood.
