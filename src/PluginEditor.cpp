@@ -1129,8 +1129,9 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     };
     auto small = [&](Rectangle<float> r, const String &t, Justification j = Justification::centredLeft, float size = 9.5f) {
         g.setColour(col::legend);
-        g.setFont(font(Face::title, size * LG));
-        auto rr = r.withSizeKeepingCentre(r.getWidth(), juce::jmax(r.getHeight(), size * LG + 4.0f));
+        const float SM = LG * 1.12f;     /* (the small print a little larger than the legends: readable on a 1080p screen) */
+        g.setFont(font(Face::title, size * SM));
+        auto rr = r.withSizeKeepingCentre(r.getWidth(), juce::jmax(r.getHeight(), size * SM + 4.0f));
         if (j == Justification::centred)   /* (as wide as its text) */
             rr = rr.withSizeKeepingCentre(juce::jmax(rr.getWidth(), GlyphArrangement::getStringWidth(g.getCurrentFont(), t) + 4.0f), rr.getHeight());
         g.drawFittedText(t, rr.toNearestInt(), j, 1, 0.7f);
