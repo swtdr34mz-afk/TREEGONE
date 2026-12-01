@@ -4,6 +4,12 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.6.0
+- New look, TREEGONE's own: a 90s media-player skin. Bevelled grey windows with striped title bars, square bevelled buttons, phosphor-green displays and LEDs, a TREEGONE lettering in flame colours.
+- Machined knobs with spun metal caps and a lamp's light falling across them, each one a little different.
+- New layout: programs, effects, clock and arpeggiator along the top; oscillators, filter, LFO and modulation in the middle; low split, play and output along the bottom.
+- LIGHT and GRAPHICS HQ are not needed with the new look and are gone from the panel.
+
 ## 1.5.1
 - Fix: the window no longer opens larger than your screen. A fresh install (or a size kept from a bigger screen) now opens at most about 86 % of the screen wide and 78 % high, so the title bar and the resize corner stay in reach - e.g. in Cubase. (Thanks jptoojptoo for the report!)
 

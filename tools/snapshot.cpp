@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "ui/Look.h"
 
 int main(int argc, char **argv)
 {
@@ -40,12 +41,34 @@ int main(int argc, char **argv)
         proc.setStateInformation(st.getData(), (int)st.getSize());
         std::printf("processed: peak %.3f, state %d bytes, %d programs\n", peak, (int)st.getSize(), proc.programCount());
     }
+    if (auto *t = std::getenv("TREEGONE_THEME"))   /* (a look at another of the themes) */
+        rvui::setTheme(std::atoi(t));
     std::unique_ptr<juce::AudioProcessorEditor> ed(proc.createEditor());
     ed->setSize(TreegonePanel::W, TreegonePanel::H);
     for (auto *c : ed->getChildren())
         for (auto *k : c->getChildren())
             if (auto *lv = dynamic_cast<TreegonePanel::Live *>(k))
                 lv->poll();
+    if (std::getenv("TREEGONE_DUMP") != nullptr) {
+        /* the layout, measured: each frame, the controls in it, their margins to its lines */
+        for (auto *c : ed->getChildren())
+            if (auto *pn = dynamic_cast<TreegonePanel *>(c)) {
+                for (auto &s : pn->zoomSections()) {
+                    auto a = s.area;
+                    juce::Rectangle<float> bb;
+                    juce::String items;
+                    for (auto *k : pn->getChildren()) {
+                        if (!k->isVisible()) continue;
+                        auto b = k->getBounds().toFloat();
+                        if (!a.contains(b.getCentre())) continue;
+                        bb = bb.isEmpty() ? b : bb.getUnion(b);
+                        items << juce::String::formatted(" [%.0f,%.0f %.0fx%.0f]", b.getCentreX(), b.getCentreY(), b.getWidth(), b.getHeight());
+                    }
+                    std::printf("FRAME %.0f,%.0f-%.0f,%.0f  content %.0f,%.0f-%.0f,%.0f  margins L%.0f R%.0f T%.0f B%.0f\n%s\n", a.getX(), a.getY(), a.getRight(), a.getBottom(),
+                                bb.getX(), bb.getY(), bb.getRight(), bb.getBottom(), bb.getX() - a.getX(), a.getRight() - bb.getRight(), bb.getY() - a.getY(), a.getBottom() - bb.getBottom(), items.toRawUTF8());
+                }
+            }
+    }
     if (std::getenv("TREEGONE_RIGHTCLICK_TEST") != nullptr) {
         /* a right click (down, a drag, up, a double click) on every control: no parameter may change */
         auto values = [&] {

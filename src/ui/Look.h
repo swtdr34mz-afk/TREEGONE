@@ -12,9 +12,14 @@ namespace rvui
 {
 namespace col
 {
-const juce::Colour panelTop{0xff19191b}, panelBottom{0xff111112}, frame{0xffe9e8e4}, legend{0xfff4f3ef},
-    dim{0xff9a9a96}, accent{0xffd49a3c}, redLed{0xffff2d1c}, oledBg{0xff030406}, oled{0xffd8ecff}, oledDim{0xff5b6b7a};
+/* TREEGONE's own look (themes: 0 graphite, 1 champagne, 2 midnight, 3 frontier, 4 skin); set by setTheme() before the panel is drawn */
+inline juce::Colour panelTop{0xff19191b}, panelBottom{0xff111112}, frame{0xffe9e8e4}, legend{0xffdcdcea}, chassis{0xff2a2a3c},
+    line{0xff6c6c88}, ink{0xff10101a}, accent{0xff00f040}, accentDeep{0xff00961e}, accentOff{0xff0a2410}, capTop{0xff8a8aa2},
+    capBottom{0xff4a4a60}, skirt{0xff15151f}, dim{0xff9a9a96}, redLed{0xffff2d1c}, oledBg{0xff030406}, oled{0xffd8ecff},
+    oledDim{0xff5b6b7a}, amber{0xffffa526}, plateTop{0xff2e4a39}, plateBottom{0xff20362a};
+inline int theme = 4;   /* (the shipped look: 4, the skin) */
 }
+void setTheme(int t);
 
 enum class Face { label, title, logo, mono };
 
@@ -48,7 +53,7 @@ void drawButton(juce::Graphics &, juce::Rectangle<float> r, bool on, bool down, 
 void drawButtonLight(juce::Graphics &, juce::Rectangle<float> r, bool on, bool down, bool over);
 /* a small square LED */
 void drawLed(juce::Graphics &, juce::Point<float> c, float size, float level);
-void drawSection(juce::Graphics &, juce::Rectangle<float> r, const juce::String &title);
+void drawSection(juce::Graphics &, juce::Rectangle<float> r, const juce::String &title, bool tabRight = false);
 void drawLegend(juce::Graphics &, const juce::String &, juce::Rectangle<float>, float size = 12.0f,
                 juce::Justification j = juce::Justification::centred);
 /* the panel: black steel under a fine stippled powder coat (sc: the pixels a panel unit, for the coat's density) */
