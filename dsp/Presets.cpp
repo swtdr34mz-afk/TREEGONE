@@ -51,7 +51,7 @@ struct Bank {
         /* The effects kept as a good mix keeps them: most programs dry or with one short colour, a room or a hall only
          * where the sound wants air, set low, darkened and not too long */
         /* three saws, the ladder, a brass swell that opens with the hand; a small room */
-        p[i++] = make("Trigon Brass", {{P_O1_LEVEL, 112}, {P_O2_LEVEL, 108}, {P_O2_PITCH, BEAT}, {P_O3_LEVEL, 96},
+        p[i++] = make("Baumweg Brass", {{P_O1_LEVEL, 112}, {P_O2_LEVEL, 108}, {P_O2_PITCH, BEAT}, {P_O3_LEVEL, 96},
                                        {P_O3_PITCH, BEAT_DN}, {P_CUTOFF, 50}, {P_RESO, 28}, {P_F_ENV_AMT, 206}, {P_F_ATT, 36},
                                        {P_F_DEC, 74}, {P_F_SUS, 58}, {P_F_REL, 60}, {P_A_ATT, 8}, {P_A_SUS, 122}, {P_A_REL, 56},
                                        {P_F_KEY, 1}, {P_VINTAGE, 24}, {P_FDBK_DRIVE, 146}, {P_PAN_SPREAD, 64},

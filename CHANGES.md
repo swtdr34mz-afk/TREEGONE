@@ -4,6 +4,10 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.4.3
+<!-- no-announce -->
+- A preset has a new name (same sound): Baumweg Brass. The voice menu says 6 voices (classic).
+
 ## 1.4.2
 - Larger small print on the panel (button legends, LED lists, the octave and filter-type marks), easier to read, also on a 1080p screen.
 
