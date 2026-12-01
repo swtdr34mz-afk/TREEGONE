@@ -14,6 +14,7 @@
 #include "TipsText.h"
 #include "PluginProcessor.h"
 #include "ui/Look.h"
+#include "ui/Render.h"
 #include "SectionZoom.h"
 
 class TreegonePanel : public juce::Component, public juce::FileDragAndDropTarget, private juce::Timer
@@ -56,6 +57,17 @@ public:
         virtual ~Live() = default;
         virtual void poll() = 0;
     };
+    /* the light (LIGHT): set, remembered; render: the knobs, buttons and shadows rendered again for it */
+    void applyLight(const rvart::Light &l, bool render);
+    void openLight();
+    void paintOverChildren(juce::Graphics &) override;
+    juce::Component *lightButton = nullptr;
+    /* the panel's picture made again (a knob's scale printed under it changed) */
+    void redrawPanel()
+    {
+        background = juce::Image();
+        repaint();
+    }
 
 private:
     void timerCallback() override;

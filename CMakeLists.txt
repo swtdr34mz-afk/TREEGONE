@@ -72,6 +72,7 @@ set(TREEGONE_SOURCES
     swtd-remote/SwtdRemote.cpp src/PluginProcessor.cpp
     src/PluginEditor.cpp
     src/ui/Look.cpp
+    src/ui/Render.cpp
     dsp/Engine.cpp
     dsp/Params.cpp
     dsp/Presets.cpp
