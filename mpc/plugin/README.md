@@ -1,7 +1,7 @@
 # TREEGONE for the MPC
 
 The TREEGONE synth as a plugin for Akai MPC standalone hardware: the same engine as the TREEGONE VST3, built with
-Akai's MPC Plugin SDK. A polysynth in the manner of the Sequential Trigon-6: three oscillators per voice (triangle,
+Akai's MPC Plugin SDK. A polysynth in the spirit of the Sequential Trigon-6: three oscillators per voice (triangle,
 sawtooth, pulse at once; osc 3 also reverse sawtooth and an LFO range), sync, noise, FDBK <> DRIVE, three filters as on
 the Pro 3 (LP1 4-pole OTA, LP2 4/2-pole ladder, SVF 2-pole OTA), two ADSR, the LFO, poly mod, aftertouch, vintage,
 distortion, two effects, glide, unison with chord memory, the arp and the poly sequencer, 6 or 12 voices.

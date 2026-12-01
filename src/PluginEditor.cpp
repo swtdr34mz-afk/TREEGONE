@@ -580,7 +580,7 @@ void Panel::globalsMenu(juce::Rectangle<int> screen)
     auto glob = [this](const char *id) { return proc.apvts.getParameter(id); };
     bool twelve = glob("voices")->getValue() > 0.5f;
     m.addSectionHeader("GLOBALS");
-    m.addItem(1, "6 voices (one Trigon-6)", true, !twelve);
+    m.addItem(1, "6 voices (classic)", true, !twelve);
     m.addItem(2, "12 voices (two, poly-chained)", true, twelve);
     m.addSeparator();
     bool high = glob("quality")->getValue() > 0.5f;

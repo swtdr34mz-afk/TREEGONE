@@ -442,7 +442,7 @@ int main(int argc, char **argv)
         int qi = param(p, "Quality"), vi = param(p, "Voices");
         double c[2];
         for (int q = 0; q < 2; q++) {
-            p.d(effSetProgram, 0, 0);    /* (Trigon Brass: three oscillators, a hall) */
+            p.d(effSetProgram, 0, 0);    /* (Baumweg Brass: three oscillators, a hall) */
             p.e->setParameter(p.e, vi, 1.0f);
             p.e->setParameter(p.e, qi, (float)q);
             render(p, 44100 * 4, e, {256}, &c[q]);
