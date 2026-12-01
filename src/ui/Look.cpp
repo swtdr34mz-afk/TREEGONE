@@ -120,7 +120,8 @@ void drawKnobScale(juce::Graphics &g, juce::Rectangle<float> r, bool bipolar)
         }
         if (bipolar) {
             g.setFont(font(Face::title, jmax(8.0f, d * 0.2f)));
-            auto pm = c.getPointOnCircumference(R * 0.9f, a0 - 0.42f), pp = c.getPointOnCircumference(R * 0.9f, a1 + 0.42f);
+            /* (beside the scale's ends, clear of the legend under the knob) */
+            auto pm = c.translated(-R * 0.98f, R * 0.58f), pp = c.translated(R * 0.98f, R * 0.58f);
             g.drawText("-", Rectangle<float>(12.0f, 12.0f).withCentre(pm), Justification::centred, false);
             g.drawText("+", Rectangle<float>(12.0f, 12.0f).withCentre(pp), Justification::centred, false);
         }
@@ -145,7 +146,8 @@ void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, float pos, bool bipol
         }
         if (bipolar) {
             g.setFont(font(Face::title, jmax(8.0f, d * 0.2f)));
-            auto pm = c.getPointOnCircumference(R * 0.9f, a0 - 0.42f), pp = c.getPointOnCircumference(R * 0.9f, a1 + 0.42f);
+            /* (beside the scale's ends, clear of the legend under the knob) */
+            auto pm = c.translated(-R * 0.98f, R * 0.58f), pp = c.translated(R * 0.98f, R * 0.58f);
             g.drawText("-", Rectangle<float>(12.0f, 12.0f).withCentre(pm), Justification::centred, false);
             g.drawText("+", Rectangle<float>(12.0f, 12.0f).withCentre(pp), Justification::centred, false);
         }

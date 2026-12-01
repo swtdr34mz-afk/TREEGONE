@@ -890,7 +890,49 @@ static juce::Point<float> arrange(juce::Point<float> p)
     }
     return {p.x + dx, p.y + dy};
 }
-static juce::Point<float> at(float x, float y) { return squeeze(arrange(atWide(x, y))); }
+/* the last touch, a designer's: each section's contents set in the middle of its frame (the frames themselves set
+ * on an even grid: the same gaps between them, the rows' edges in line). Areas: the frames as arrange() leaves them
+ * (with their title bars); the shift of what is in each */
+struct Polish
+{
+    float x0, y0, x1, y1, dx, dy;
+    const char *title;
+    float fx0, fy0, fx1, fy1;   /* (the frame's own place, on the grid) */
+};
+static const Polish POLISH[] = {
+    {41, 16, 843, 238, 7, -2, "PROGRAMS", 41, 28, 843, 230},
+    {854, 16, 1203, 238, 3, 2, "EFFECTS", 854, 28, 1203, 230},
+    {1214, 16, 1338, 238, 1, -8, "CLOCK", 1214, 28, 1338, 230},
+    {1349, 16, 1613, 238, 1, 27, "ARPEGGIATOR", 1349, 28, 1613, 230},
+    {41, 245, 586, 634, -2, 3, "OSCILLATORS", 41, 252, 586, 624},
+    {598, 245, 1021, 467, -5, -3, "FILTER", 598, 252, 1021, 470},
+    {598, 468, 1021, 634, -5, 2, "AMPLIFIER", 598, 484, 1021, 624},
+    {1032, 245, 1438, 429, -6, -12, "LFO", 1032, 252, 1438, 420},
+    {1032, 430, 1438, 634, -3, -1, "POLYMOD", 1032, 434, 1438, 624},
+    {1449, 250, 1613, 356, 4, -12, "VOLUME", 1449, 252, 1613, 360},
+    {1449, 366, 1613, 634, 4, -3, "AFTER TOUCH", 1449, 374, 1613, 624},
+    {41, 629, 438, 746, 4, -5, "LOW SPLIT", 41, 646, 446, 742},
+    {458, 629, 898, 746, 4, -5, "PLAY", 457, 646, 898, 742},
+    {900, 629, 1312, 746, -15, -5, "OUTPUT", 909, 646, 1312, 742},
+    {1318, 629, 1650, 750, -17, 6, "", 0, 0, 0, 0},   /* (the name: under the right-hand column, level with the bottom row) */
+};
+static juce::Point<float> polish(juce::Point<float> p)
+{
+    for (auto &q : POLISH)
+        if (p.x >= q.x0 && p.x <= q.x1 && p.y >= q.y0 && p.y <= q.y1)
+            return {p.x + q.dx, p.y + q.dy};
+    return p;
+}
+/* a frame on the grid (its contents are moved by polish()) */
+static juce::Rectangle<float> gridFrame(const juce::String &title, juce::Rectangle<float> r)
+{
+    for (auto &q : POLISH)
+        if (title == q.title)
+            return {q.fx0, q.fy0, q.fx1 - q.fx0, q.fy1 - q.fy0};
+    return r;
+}
+static juce::Point<float> atFrame(float x, float y) { return squeeze(arrange(atWide(x, y))); }
+static juce::Point<float> at(float x, float y) { return polish(atFrame(x, y)); }
 static juce::Point<float> atWide(float x, float y)
 {
     if (x >= PG)
@@ -986,7 +1028,7 @@ void Panel::build()
         const float xs[3] = {45, 95, 145};
         const int dst[8] = {P_AT_F1, P_AT_F2, P_AT_F3, P_AT_FILT, P_AT_AMP, P_AT_LFO, P_AT_FXA, P_AT_FXB};
         for (int i = 0; i < 8; i++)
-            pbutton(i < 6 ? xs[i % 3] : xs[i - 6] + 25.0f, 282.0f + 48.0f * (float)(i / 3), dst[i]);
+            pbutton(i < 6 ? xs[i % 3] : (i == 6 ? 63.0f : 127.0f), 282.0f + 48.0f * (float)(i / 3), dst[i]);
     }
     /* LFO */
     {
@@ -1043,9 +1085,9 @@ void Panel::build()
             knob(1035, y + 4, pw[o]);
             knob(1110, y + 4, lvl[o]);
         }
-        knob(1188, ry[0] + 4, P_FDBK_DRIVE);
-        knob(1188, ry[1] + 4, P_NOISE);
-        pbutton(1188, ry[2], P_O3_KEY);
+        knob(1180, ry[0] + 4, P_FDBK_DRIVE);
+        knob(1180, ry[1] + 4, P_NOISE);
+        pbutton(1180, ry[2], P_O3_KEY);
     }
     /* FILTER: TYPE (TREEGONE's), CUTOFF, RESONANCE, ENV AMT, SVF MODE; 2 POLE, KEYBOARD; the envelope */
     {
@@ -1140,16 +1182,16 @@ void Panel::build()
             return dly && proc.value(fx(P_FXA_SYNC, P_FXB_SYNC)) ? fx(P_FXA_DIV, P_FXB_DIV) : fx(P_FXA_P1, P_FXB_P1);
         });
         fxKnob(1990, 185, [fx] { return fx(P_FXA_P2, P_FXB_P2); });
-        button(2075, 176, [this, fx] {
+        button(2075, 185.6f, [this, fx] {
             int p = fx(P_FXA_SYNC, P_FXB_SYNC);
             proc.setValue(p, proc.value(p) ? 0 : 1);
             touch(p);
         }, [this, fx] { return proc.value(fx(P_FXA_SYNC, P_FXB_SYNC)) != 0; })->param = [this, fx] { return proc.param(fx(P_FXA_SYNC, P_FXB_SYNC)); };
-        fxKnob(2170, 185, [fx] { return fx(P_FXA_MIX, P_FXB_MIX); });
+        fxKnob(2159, 185, [fx] { return fx(P_FXA_MIX, P_FXB_MIX); });
     }
     /* ARPEGGIATOR */
     {
-        pbutton(1730, 330, P_ARP_ON);
+        pbutton(1738.5f, 330, P_ARP_ON);
         knob(1800, 340, P_ARP_OCT, KS);
         choiceLeds(1835, 322, 14, P_ARP_OCT, 3);
         knob(1885, 340, P_ARP_MODE, KS);
@@ -1167,8 +1209,8 @@ void Panel::build()
                 touchGlobal(q);
             };
         };
-        button(45, 560, tr(-1), [] { return false; })->param = [glob] { return glob("transpose"); };
-        button(140, 560, tr(1), [] { return false; })->param = [glob] { return glob("transpose"); };
+        button(36.4f, 560, tr(-1), [] { return false; })->param = [glob] { return glob("transpose"); };
+        button(149.6f, 560, tr(1), [] { return false; })->param = [glob] { return glob("transpose"); };
         auto *tl = add<Leds>(5, [this, glob](int i) {
             auto *q = dynamic_cast<juce::AudioParameterInt *>(glob("transpose"));
             return q && q->get() == i - 2 ? 1.0f : 0.0f;
@@ -1180,7 +1222,7 @@ void Panel::build()
             touchGlobal(q);
         }, true);
         tl->param = [glob] { return glob("transpose"); };
-        tl->setBounds(atR(55, 512, 75, 14).toNearestInt());
+        tl->setBounds(atR(56.7f, 540.5f, 68, 14).toNearestInt());
         button(215, 560, [this] { proc.command(TreegoneProcessor::C_HOLD, proc.holdNow.load() ? 0 : 1); }, [this] { return proc.holdNow.load(); });
         knob(295, 553, P_GLIDE_RATE, KS);
         pbutton(370, 560, P_GLIDE);
@@ -1196,7 +1238,7 @@ void Panel::build()
      * rows, SOURCE with its three LEDs; WRITE, GLOBALS, LOAD SYX */
     {
         auto *nl = add<NameLine>(*this);
-        nl->setBounds(atR(PG + 852, 460, 400, 52).toNearestInt());
+        nl->setBounds(atR(PG + 852, 460, 374, 52).toNearestInt());
         nl->onClick = [this, nl](const juce::MouseEvent &) { programMenu(nl->getScreenBounds()); };
         auto *bank = button(PG + 900, 590, [this] { stepBank(); }, [] { return false; });
         bank->setSize(36, 30);
@@ -1234,11 +1276,11 @@ void Panel::build()
                    [this, d] { return proc.numberInSource(proc.getCurrentProgram()) % 10 == d; });
         button(PG + 1300, 612, [this] { writeDialog(); }, [] { return false; });
         /* PHONE: the phone remote's QR code (lit while the remote is on) */
-        button(PG + 1498, 612, [this] { proc.remote.showPanel(*this, juce::Rectangle<int>(44, 26).withCentre(at(PG + 1498, 612).toInt())); },
+        button(PG + 1474, 612, [this] { proc.remote.showPanel(*this, juce::Rectangle<int>(44, 26).withCentre(at(PG + 1474, 612).toInt())); },
                [this] { return proc.remote.isEnabled(); });
-        auto *gb = button(PG + 1366, 612, [] {}, [] { return false; });
+        auto *gb = button(PG + 1358, 612, [] {}, [] { return false; });
         gb->setComponentID("globals");
-        button(PG + 1432, 612, [this] { loadSyx(); }, [] { return false; });
+        button(PG + 1416, 612, [this] { loadSyx(); }, [] { return false; });
         button(PG + 1600, 478, [this] { stepSource(); }, [] { return false; });
         add<Leds>(3, [this](int i) { return proc.sourceOf(proc.getCurrentProgram()) == i ? 1.0f : 0.0f; }, [this](int i) {
             int a = proc.firstOf(i);
@@ -1250,14 +1292,14 @@ void Panel::build()
     }
     /* DISTORTION, VINTAGE, PAN SPREAD, PGM VOLUME, P WHL RANGE, KEY MODE */
     {
-        knob(1585, 553, P_DISTORTION, KS);
-        knob(1655, 553, P_VINTAGE, KS);
-        knob(1725, 553, P_PAN_SPREAD, KS);
-        knob(1795, 553, P_PGM_VOL, KS);
-        auto *pw = button(1850, 560, [] {}, [] { return false; });
+        knob(1568.9f, 553, P_DISTORTION, KS);
+        knob(1646.9f, 553, P_VINTAGE, KS);
+        knob(1724.9f, 553, P_PAN_SPREAD, KS);
+        knob(1802.9f, 553, P_PGM_VOL, KS);
+        auto *pw = button(1866.0f, 560, [] {}, [] { return false; });
         pw->setComponentID("pwhl");
         pw->param = P(P_PB_RANGE);
-        auto *km = button(1905, 560, [] {}, [] { return false; });
+        auto *km = button(1917.3f, 560, [] {}, [] { return false; });
         km->setComponentID("keymode");
         km->param = P(P_KEY_MODE);
     }
@@ -1303,7 +1345,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     const float wood = 0.0f;   /* (TREEGONE's own chassis: no wooden cheeks) */
     auto face = Rectangle<float>(0.0f, 0.0f, (float)W, (float)H);
     drawPanelFace(g, face, sc);
-    auto R = [](float x0, float y0, float x1, float y1) { return juce::Rectangle<float>(at(x0, y0), at(x1, y1)); };
+    auto R = [](float x0, float y0, float x1, float y1) { return juce::Rectangle<float>(atFrame(x0, y0), atFrame(x1, y1)); };
     auto C = [](float x, float y, float w, float h) { return Rectangle<float>(w, h).withCentre(at(x, y)); };
     /* the legends a third larger than they were drawn at first (readable on a laptop's screen; what is too wide for
      * its place is narrowed a little, never cut) */
@@ -1332,17 +1374,17 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         auto r = R(s.x0, s.y0, s.x1, s.y1);
         if (String(s.t) == "ARPEGGIATOR")   /* (as tall as its row: the programs' frame) */
             r = r.withBottom(at(PG + 838, 660).y);
-        drawSection(g, r, s.t);
+        drawSection(g, gridFrame(s.t, r), s.t);
     }
-    drawSection(g, R(12, 36, 182, 132), "VOLUME");
-    drawSection(g, R(12, 500, 482, 608), "PLAY", true);
-    drawSection(g, R(1545, 500, 1935, 608), "OUTPUT");
+    drawSection(g, gridFrame("VOLUME", R(12, 36, 182, 132)), "VOLUME");
+    drawSection(g, gridFrame("PLAY", R(12, 500, 482, 608)), "PLAY");
+    drawSection(g, gridFrame("OUTPUT", R(1545, 500, 1935, 608)), "OUTPUT");
     legend(95, 251, "AMOUNT");
     {
         const char *at[8] = {"FREQ 1", "FREQ 2", "FREQ 3", "FILTER", "AMP", "LFO", "FX MIX A", "FX MIX B"};
         const float xs[3] = {45, 95, 145};
         for (int i = 0; i < 8; i++)
-            small(C(i < 6 ? xs[i % 3] : xs[i - 6] + 25.0f, 299.0f + 48.0f * (float)(i / 3), 60, 12), at[i], Justification::centred, 9.0f);
+            small(C(i < 6 ? xs[i % 3] : (i == 6 ? 63.0f : 127.0f), 299.0f + 48.0f * (float)(i / 3), 60, 12), at[i], Justification::centred, 9.0f);
     }
     /* LFO */
     legend(270, 135, "FREQUENCY");
@@ -1425,9 +1467,9 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
             legend(1035, y + 42, "PULSE WIDTH", 9.5f);
             legend(1110, y + 42, "VOLUME", 9.5f);
         }
-        legend(1188, ry[0] + 42, "FDBK <> DRIVE", 9.5f);
-        legend(1188, ry[1] + 42, "NOISE", 9.5f);
-        legend(1188, ry[2] + 18, "KEYBOARD", 9.5f);
+        legend(1180, ry[0] + 42, "FDBK<>DRIVE", 9.5f);
+        legend(1180, ry[1] + 42, "NOISE", 9.5f);
+        legend(1180, ry[2] + 18, "KEYBOARD", 9.5f);
     }
     /* FILTER */
     {
@@ -1466,9 +1508,9 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     legend(1905, 218, "1", 10.0f);
     legend(1990, 218, "2", 10.0f);
     small(C(1948, 150, 140, 11), "EFFECT PARAMETERS", Justification::centred, 8.5f);
-    legend(2075, 194, "SYNC", 9.0f);
-    legend(2170, 218, "DRY <> WET", 9.0f);
-    legend(1730, 348, "ON/OFF", 9.0f);
+    legend(2075, 203.6f, "SYNC", 9.0f);
+    legend(2159, 218, "DRY <> WET", 9.0f);
+    legend(1738.5f, 348, "ON/OFF", 9.0f);
     legend(1800, 375, "OCTAVES", 9.0f);
     for (int i = 0; i < 3; i++)
         small(atR(1843.0f, 315.0f + 14.0f * (float)i, 14.0f, 13.0f), String(i + 1), Justification::centredLeft, 9.0f);
@@ -1478,20 +1520,20 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     /* the strip */
     g.setColour(col::frame.withAlpha(0.9f));
     /* (no line over the strip: the bottom row has its own frames) */
-    legend(92, 595, "TRANSPOSE", 9.5f);
-    legend(45, 578, "DOWN", 8.5f);
-    legend(140, 578, "UP", 8.5f);
+    legend(93.0f, 578, "TRANSPOSE", 8.5f);
+    legend(36.4f, 578, "DOWN", 8.5f);
+    legend(149.6f, 578, "UP", 8.5f);
     {
         const char *tn[5] = {"-2", "-1", "0", "+1", "+2"};
         for (int i = 0; i < 5; i++)
-            small(atR(55.0f + 15.0f * (float)i, 496.0f, 15.0f, 11.0f), tn[i], Justification::centred, 8.0f);
+            small(atR(55.9f + 14.53f * (float)i, 525.6f, 15.0f, 11.0f), tn[i], Justification::centred, 8.0f);
     }
     legend(215, 578, "HOLD", 9.0f);
     legend(295, 590, "GLIDE RATE", 9.0f);
     legend(370, 578, "GLIDE", 9.0f);
     legend(440, 578, "UNISON", 9.0f);
     /* LOW SPLIT */
-    drawSection(g, R(PG + 978, 682, PG + 1402, 790), "LOW SPLIT");
+    drawSection(g, gridFrame("LOW SPLIT", R(PG + 978, 682, PG + 1402, 790)), "LOW SPLIT");
     legend(PG + 1008, 760, "ON/OFF", 9.0f);
     legend(PG + 1058, 760, "SET", 9.0f);
     legend(PG + 1120, 772, "SPLIT POINT", 9.0f);
@@ -1500,7 +1542,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     legend(PG + 1309, 772, "VOLUME", 9.0f);
     legend(PG + 1370, 760, "+1 VOICE", 9.0f);
     /* the program block */
-    drawSection(g, R(PG + 838, 440, PG + 1695, 660), "PROGRAMS");
+    drawSection(g, gridFrame("PROGRAMS", R(PG + 838, 440, PG + 1695, 660)), "PROGRAMS");
     legend(PG + 900, 566, "BANK", 9.0f);
     legend(PG + 900, 615, "SELECT", 9.0f);
     legend(PG + 1052, 621, "BANK  PROGRAM", 9.0f);
@@ -1511,21 +1553,21 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     for (int d = 0; d < 10; d++)
         legend(PG + 1300.0f + 58.0f * (float)(d % 5), 500.0f + 56.0f * (float)(d / 5), String(d), 11.0f);
     legend(PG + 1300, 630, "WRITE", 9.0f);
-    legend(PG + 1366, 630, "GLOBALS", 9.0f);
-    legend(PG + 1432, 630, "LOAD SYX", 9.0f);
-    legend(PG + 1498, 630, "PHONE", 9.0f);
+    legend(PG + 1358, 630, "GLOBALS", 9.0f);
+    legend(PG + 1416, 630, "LOAD SYX", 9.0f);
+    legend(PG + 1474, 630, "PHONE", 9.0f);
     legend(PG + 1600, 496, "SOURCE", 9.0f);
     {
         const char *sn[3] = {"TREEGONE", "TRIGON .SYX", "USER"};
         for (int i = 0; i < 3; i++)
             small(atR(PG + 1604.0f, 516.0f + 15.0f * (float)i, 85.0f, 15.0f), sn[i], Justification::centredLeft, 8.5f);
     }
-    legend(1585, 590, "DISTORTION", 9.0f);
-    legend(1655, 590, "VINTAGE", 9.0f);
-    legend(1725, 590, "PAN SPREAD", 9.0f);
-    legend(1795, 590, "PGM VOLUME", 9.0f);
-    legend(1850, 583, "P WHL\nRANGE", 8.5f, 54.0f);
-    legend(1905, 583, "KEY\nMODE", 8.5f, 54.0f);
+    legend(1568.9f, 590, "DISTORTION", 9.0f);
+    legend(1646.9f, 590, "VINTAGE", 9.0f);
+    legend(1724.9f, 590, "PAN SPREAD", 9.0f);
+    legend(1802.9f, 590, "PGM VOLUME", 9.0f);
+    legend(1866.0f, 583, "P WHL\nRANGE", 8.5f, 54.0f);
+    legend(1917.3f, 583, "KEY\nMODE", 8.5f, 54.0f);
     if (col::theme != 4)
     for (auto [x, t, w] : {std::tuple<float, const char *, float>{LIGHT_X, "LIGHT", 130.0f}, {GRAPHICS_X, "GRAPHICS\nHQ", 54.0f}})
         drawLegend(g, t, Rectangle<float>(w, (9.0f * LG + 3.0f) * (w < 100.0f ? 2.0f : 1.0f) + 3.0f).withCentre(atStrip(x, LIGHT_Y + (w < 100.0f ? 23.0f : 18.0f))), 9.0f * LG);
