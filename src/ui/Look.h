@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (TREEGONE) */
-/* The look of a Trigon-6 (from REEVES' parts): a black powder-coated panel with white legends and white section frames
- * (the name set in the frame's top line), black knurled knobs with a chrome ring, a dark cap and a white line, white
- * scale ticks around them, small dark buttons that light red, small red LEDs, red seven-segment displays, maple end
- * cheeks. The fonts are embedded (Fira Sans, Anonymous Pro: SIL OFL, fonts/). */
+/* TREEGONE's own look (from REEVES' parts): a deep black powder-coated panel with white legends and amber section
+ * frames (the name set in the frame's top line), knobs and buttons rendered with their shadows (Render.h), white
+ * scale ticks, small dark buttons that light red, small red LEDs, red seven-segment displays, end cheeks of dark
+ * anodised aluminium. The fonts are embedded (Fira Sans, Anonymous Pro: SIL OFL, fonts/). */
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <vector>
@@ -13,7 +13,7 @@ namespace rvui
 namespace col
 {
 const juce::Colour panelTop{0xff19191b}, panelBottom{0xff111112}, frame{0xffe9e8e4}, legend{0xfff4f3ef},
-    dim{0xff9a9a96}, redLed{0xffff2d1c}, oledBg{0xff030406}, oled{0xffd8ecff}, oledDim{0xff5b6b7a};
+    dim{0xff9a9a96}, accent{0xffd49a3c}, redLed{0xffff2d1c}, oledBg{0xff030406}, oled{0xffd8ecff}, oledDim{0xff5b6b7a};
 }
 
 enum class Face { label, title, logo, mono };
@@ -38,10 +38,14 @@ public:
 
 /* a knob in r (square): pos 0..1; bipolar: '-' and '+' at the ends of its scale */
 void drawKnob(juce::Graphics &, juce::Rectangle<float> r, float pos, bool bipolar, bool endless = false, bool pointer = true);
+/* the scale printed round a knob */
+void drawKnobScale(juce::Graphics &, juce::Rectangle<float> r, bool bipolar);
 /* its white line alone (a knob's body is drawn once and kept: only the line moves) */
 void drawKnobPointer(juce::Graphics &, juce::Rectangle<float> r, float pos, bool endless);
 /* a Rev2 button: dark with a fine grid, lit red when on */
 void drawButton(juce::Graphics &, juce::Rectangle<float> r, bool on, bool down, bool over);
+/* over a rendered cap: lit red, pressed, under the mouse */
+void drawButtonLight(juce::Graphics &, juce::Rectangle<float> r, bool on, bool down, bool over);
 /* a small square LED */
 void drawLed(juce::Graphics &, juce::Point<float> c, float size, float level);
 void drawSection(juce::Graphics &, juce::Rectangle<float> r, const juce::String &title);
@@ -54,6 +58,8 @@ void drawPanelEdge(juce::Graphics &, juce::Rectangle<float> r);
 void drawWear(juce::Graphics &, juce::Rectangle<float> r, float px, const std::vector<juce::Point<float>> &played);
 void drawScrew(juce::Graphics &, juce::Point<float> c, float r);
 void drawWood(juce::Graphics &, juce::Rectangle<float> r, int seed);
+/* an end cheek of dark anodised, brushed aluminium (right: the right one) */
+void drawMetalCheek(juce::Graphics &, juce::Rectangle<float> r, bool right, int seed);
 /* the Trigon's maple end cheeks: pale, a fine straight grain, lacquered */
 void drawMaple(juce::Graphics &, juce::Rectangle<float> r, int seed);
 /* a red seven-segment display of n characters (its dark glass, the unlit segments faintly there, a dot after a char
