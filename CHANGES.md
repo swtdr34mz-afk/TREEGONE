@@ -4,6 +4,9 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.6.1
+- Fix: the window opens at the size you left it at again. The screen check from the last update shrank it too eagerly; now it only steps in when the window really would not fit on your screen. (Thanks Mywpmusic for the report!)
+
 ## 1.6.0
 - New look, TREEGONE's own: a 90s media-player skin. Bevelled grey windows with striped title bars, square bevelled buttons, phosphor-green displays and LEDs, a TREEGONE lettering in flame colours.
 - Machined knobs with spun metal caps and a lamp's light falling across them, each one a little different.
