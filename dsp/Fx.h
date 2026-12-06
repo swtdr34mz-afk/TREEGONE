@@ -94,6 +94,7 @@ public:
     }
     bool active() const { return type != FX_OFF || xf > 0.0f || wantType != FX_OFF; }
 
+    int prime = -1;                                                 /* switched on: samples still filling (-1: none) */
     void process(float *L, float *R, int n)
     {
         const float kp = 1.0f - std::exp(-1.0f / (0.02f * sr));
@@ -106,8 +107,22 @@ public:
                     type = wantType;
                     clearState();
                 }
-            } else if (wantType == type && type != FX_OFF && xf < 1.0f)
-                xf = minf(1.0f, xf + kx);
+            } else if (wantType == type && type != FX_OFF && xf < 1.0f) {
+                if (xf == 0.0f && prime < 0) {               /* a new type, or on: emptied, 30 ms filled before it is heard */
+                    clearState();
+                    prime = (int)(0.03f * sr);
+                }
+                if (prime > 0) {                             /* (its delay lines filling: no step from silence to sound) */
+                    float p0 = L[i], p1 = R[i], q0 = p0, q1 = p1;
+                    run(p0, p1, q0, q1);
+                    prime--;
+                } else {
+                    prime = -1;
+                    xf = minf(1.0f, xf + kx);
+                }
+            }
+            if (xf == 0.0f && (wantType != type || type == FX_OFF))
+                prime = -1;
             if (wantType != type && xf <= 0.0f) {
                 type = wantType;
                 clearState();
