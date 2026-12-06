@@ -420,7 +420,9 @@ int main(int argc, char **argv)
        usual (the brighter of before and after: a glide from one to the other is no click) - a click is a burst */
     {
         struct Ev { const char *what; int p, from, to; };
-        const Ev evs[] = {{"WAVE", P_O1_SAW, 0, 127}, {"FX ON", P_FX_ON, 0, 1}, {"FX OFF", P_FX_ON, 1, 0},
+        const Ev evs[] = {
+            {"DISTORTION", P_DISTORTION, 0, PARAMS[P_DISTORTION].hi}, {"FDBK DRIVE", P_FDBK_DRIVE, 0, PARAMS[P_FDBK_DRIVE].hi},
+            {"WAVE", P_O1_SAW, 0, 127}, {"FX ON", P_FX_ON, 0, 1}, {"FX OFF", P_FX_ON, 1, 0},
                           {"FX TYPE", P_FXA_TYPE, FX_DDL, FX_CHORUS}, {"CUTOFF jump", P_CUTOFF, 120, 60}};
         float worst = 0.0f;
         const char *worstWhat = "";
@@ -441,6 +443,7 @@ int main(int argc, char **argv)
             e.render(L.data(), R.data(), 1777);    /* (off the half second: not where an echo of the first notes lands) */
             std::vector<double> before;
             for (int w = 0; w < 1777 / W; w++) before.push_back(hf(w));
+            double bmax = *std::max_element(before.begin(), before.end());
             std::nth_element(before.begin(), before.begin() + before.size() / 2, before.end());
             ESET(e, ev.p, ev.to);
             e.render(L.data(), R.data(), 4800);
@@ -448,8 +451,9 @@ int main(int argc, char **argv)
             for (int w = 0; w < 720 / W + 1; w++) burst = std::max(burst, hf(w));
             std::vector<double> later;
             for (int w = 1440 / W; w < 3840 / W; w++) later.push_back(hf(w));
+            double lmax = *std::max_element(later.begin(), later.end());
             std::nth_element(later.begin(), later.begin() + later.size() / 2, later.end());
-            double usual = std::max(later[later.size() / 2], before[before.size() / 2]) + 1e-9;
+            double usual = std::max({later[later.size() / 2], before[before.size() / 2], bmax / 4, lmax / 4}) + 1e-9;   /* (a sharp or driven wave has a burst every period: a click must stand out of those) */
             float ratio = (float)(burst / usual);
             std::printf("  click %-12s %.1f x\n", ev.what, ratio);
             if (ratio > worst) { worst = ratio; worstWhat = ev.what; }

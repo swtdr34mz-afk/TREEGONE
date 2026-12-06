@@ -424,6 +424,7 @@ int Engine::findVoice()
 
 void Engine::startVoice(Voice &v, int k, int note, float vel, float det, bool retrig)
 {
+    v.kFb = v.kDrv = -1.0f;
     const int16_t *P = prog.p;
     if (v.on && v.key != k && retrig && v.ae.v > 0.001f && v.ae.st != ES_IDLE) {
         /* taken while it sounds: out in 4 ms, then this note */
@@ -1011,8 +1012,14 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     tgt[SM_CUT] = cutOct;
     tgt[SM_ENV] = famt;
     tgt[SM_RES] = reso;
-    tgt[SM_FB] = fbAmt;
-    tgt[SM_DRV] = 1.0f + 5.0f * drive * std::sqrt(drive);
+    {
+        const float ka = 1.0f - std::exp(-(float)CH / (0.012f * sr));
+        float d1 = 1.0f + 5.0f * drive * std::sqrt(drive);
+        v.kFb = v.kFb < 0.0f ? fbAmt : v.kFb + (fbAmt - v.kFb) * ka;
+        v.kDrv = v.kDrv < 0.0f ? d1 : v.kDrv + (d1 - v.kDrv) * ka;
+    }
+    tgt[SM_FB] = v.kFb;
+    tgt[SM_DRV] = v.kDrv;
     tgt[SM_AMP] = avs;
     tgt[SM_PGM] = pgm;
     tgt[SM_PAN] = pan;

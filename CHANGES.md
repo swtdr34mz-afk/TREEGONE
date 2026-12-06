@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fix: no more click when FDBK <> DRIVE jumps (a fast turn or automation): it glides over 12 ms now.
+- Tests: the click test also moves the distortion and FDBK <> DRIVE, and holds a sharp or driven wave's own edges for no click. <!-- no-announce -->
 
 ## 1.6.9
 - Fix: switching an effect on (or to another type) no longer clicks softly: it fills before it is heard, then fades in.
