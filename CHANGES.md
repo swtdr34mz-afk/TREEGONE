@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.6.3
 - Fix: the display of osc 2 and 3 PITCH no longer jumps (-18, -10, then -99): it now shows the tuning in semitones all the way, from -24 to +7, e.g. 0.0 in tune and -7.0 a fifth down. The sound was never affected. (Thanks RossoRacer for the report!)
 
 ## 1.6.2
