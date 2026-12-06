@@ -160,12 +160,23 @@ void Engine::setVoices(int n)
 /* ------------------------------------------------------------------- notes --- */
 void Engine::noteOn(int note, float vel)
 {
+    if (note >= 0 && note < 128 && vel > 0.0f && keyCount[note] < 255)
+        keyCount[note]++;
     if (prog.p[P_SPLIT_ON] && note < prog.p[P_SPLIT_POINT] && bassKey(note, vel, true))
         return;
     key(note, vel, true);
 }
 void Engine::noteOff(int note)
 {
+    /* the same note again before its end (a DAW's next chord sharing a note, its note-on before the old note-off):
+       the key counted twice, the old note-off does not cut the new note */
+    if (note >= 0 && note < 128) {
+        if (keyCount[note] > 1) {
+            keyCount[note]--;
+            return;
+        }
+        keyCount[note] = 0;
+    }
     if (bassKey(note, 0.0f, false))
         return;
     key(note, 0.0f, false);
@@ -580,6 +591,8 @@ void Engine::pressure(float v) { prV = clampf(v, 0.0f, 1.0f); }
 
 void Engine::allOff()
 {
+    for (auto &k : keyCount)
+        k = 0;
     nKeys = 0;
     nB = 0;
     arpN = 0;
