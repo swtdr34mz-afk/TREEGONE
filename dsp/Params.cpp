@@ -219,7 +219,16 @@ void paramShort(int p, int v, char *out, int n)
         else
             std::snprintf(out, (size_t)n, "%d", v - (p == P_O3_OCT ? 3 : 2));
         break;
-    case K_PITCH: std::snprintf(out, (size_t)n, "%d", v - 188); break;
+    case K_PITCH: {                         /* semitones: one decimal (the dot sits on a digit), whole ones from 10 */
+        float st = pitchSemis(v);
+        if (std::fabs(st) < 9.95f)
+            std::snprintf(out, (size_t)n, "%.1f", st);
+        else
+            std::snprintf(out, (size_t)n, "%d", (int)std::lround(st));
+        if (std::strcmp(out, "-0.0") == 0)
+            std::snprintf(out, (size_t)n, "0.0");
+        break;
+    }
     case K_NOTE: {
         static const char *const NT[12] = {"C", "C.", "D", "D.", "E", "F", "F.", "G", "G.", "A", "A.", "B"};
         std::snprintf(out, (size_t)n, "%s%d", NT[(v % 12 + 12) % 12], v / 12 - 2);

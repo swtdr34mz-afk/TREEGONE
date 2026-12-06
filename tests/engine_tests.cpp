@@ -4,6 +4,7 @@
  * filter type with its resonance up (it sings), every effect, unison and the chord, the arp, the sequencer, 12
  * voices, any buffer size, the SysEx reader (a program packed as the Trigon packs it, read back). Optional: a .syx
  * file's programs, each played (engine_tests file.syx), and WAVs of the factory programs (engine_tests --wav dir). */
+#include <cstdlib>
 #include "Engine.h"
 #include "Presets.h"
 #include "Sysex.h"
@@ -113,6 +114,25 @@ int main(int argc, char **argv)
 {
     auto eng = std::make_unique<Engine>();
     Engine &e = *eng;
+
+    /* osc 2 / 3 PITCH on the 3-digit display: fits all the way and never jumps (RossoRacer's report) */
+    for (int p : {P_O2_PITCH, P_O3_PITCH}) {
+        float last = -1e9f;
+        for (int v = 0; v <= 254; v++) {
+            char t[8];
+            paramShort(p, v, t, sizeof t);
+            int digits = 0;
+            for (const char *c = t; *c; c++)
+                digits += *c != '.';
+            float shown = (float)std::atof(t);
+            CHECK(digits <= 3, "pitch %d shows '%s' (too long)", v, t);
+            CHECK(shown >= last - 0.051f, "pitch %d shows '%s' after %.1f (jumps back)", v, t, last);
+            last = shown;
+        }
+        char t[8];
+        paramShort(p, 188, t, sizeof t);
+        CHECK(std::strcmp(t, "0.0") == 0, "pitch in tune shows '%s'", t);
+    }
 
     /* every factory program, three rates */
     for (double sr : {44100.0, 48000.0, 96000.0})
