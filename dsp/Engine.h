@@ -84,6 +84,7 @@ private:
 
     struct Voice {
         bool on = false;                         /* sounding (or about to) */
+        float kFb = -1.0f, kDrv = -1.0f;         /* FDBK <> DRIVE, glided (12 ms): a jump is no click (-1: not yet) */
         int note = -1, key = -1;
         bool gate = false, sus = false;
         float vel = 0.0f, uniDet = 0.0f;
