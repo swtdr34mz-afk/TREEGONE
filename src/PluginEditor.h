@@ -100,6 +100,7 @@ private:
     szoom::Driver zoom{*this, panel, (float)TreegonePanel::W, (float)TreegonePanel::H, rvui::col::legend, rvui::col::legend, &panel.sharp};   /* (the section zoom) */
     /* tooltips (the control under the mouse: its name and the manual's line) and the ? button (SwtdHelp.h) */
     swtd::Tips tips { this, "treegone", kTips };
+    swtd::ValueEntry values { this, tips };     /* Cmd/Ctrl-click a control: type its value */
     swtd::HelpButton help { "treegone" };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TreegoneEditor)
 };
