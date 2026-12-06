@@ -170,5 +170,7 @@ private:
     void voiceChunk(Voice &v, float *L, float *R);
     float envTarget(Env &e, int base, float tscale, float *tgt, bool *att) const;
     unsigned char keyCount[128] = {};   /* how often a key is down: a DAW may start a note again before ending it */
+    unsigned keyAgain[128] = {};   /* when it came again (the old note-off follows at once, in a DAW) */
+    unsigned keyClock = 0;
 };
 } // namespace tg
