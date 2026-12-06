@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.6.9
 - Fix: switching an effect on (or to another type) no longer clicks softly: it fills before it is heard, then fades in.
 - Tests: a click test (wave, effect on/off, its type, a cutoff jump while a chord sounds) and a NaN test with every parameter at random run on every build. <!-- no-announce -->
 
