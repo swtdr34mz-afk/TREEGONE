@@ -49,6 +49,7 @@ public:
     void modWheel(float v);                      /* 0..1 */
     void pressure(float v);
     void allOff();
+    int keyDown(int note) const { return note >= 0 && note < 128 ? keyCount[note] : 0; }
     void panic();
     void host(bool playing, double ppq, double bpm, bool sync);
 
@@ -168,5 +169,6 @@ private:
     void polyStep();
     void voiceChunk(Voice &v, float *L, float *R);
     float envTarget(Env &e, int base, float tscale, float *tgt, bool *att) const;
+    unsigned char keyCount[128] = {};   /* how often a key is down: a DAW may start a note again before ending it */
 };
 } // namespace tg
