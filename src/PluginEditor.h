@@ -61,7 +61,10 @@ public:
     void applyLight(const rvart::Light &l, bool render);
     void openLight();
     void paintOverChildren(juce::Graphics &) override;
-    juce::Component *lightButton = nullptr;
+    juce::Component *lightButton = nullptr, *hqButton = nullptr;
+    /* SKIN: the looks in a list (the media player first, then the four panels of 1.5) */
+    void skinMenu();
+    void setSkin(int theme);
     /* the panel's picture made again (a knob's scale printed under it changed) */
     void redrawPanel()
     {

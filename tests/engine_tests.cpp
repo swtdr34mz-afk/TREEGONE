@@ -415,6 +415,37 @@ int main(int argc, char **argv)
         }
         CHECK(nanAt < 0, "fuzz: NaN or infinity (run %d)", nanAt);
     }
+    /* the same at the sample rates and block sizes pluginval uses (the NaN it found once, 1.6.x) */
+    {
+        uint32_t seed = 0xC0FFEEu;
+        auto rnd = [&seed](int lo, int hi) { seed = seed * 1664525u + 1013904223u; return lo + (int)((seed >> 8) % (uint32_t)(hi - lo + 1)); };
+        const double SRS[5] = {22050.0, 44100.0, 48000.0, 96000.0, 192000.0};
+        const int BLK[5] = {1, 7, 64, 511, 2048};
+        int nanAt = -1;
+        std::vector<float> L(2048), R(2048);
+        for (int it = 0; it < 200 && nanAt < 0; it++) {
+            Engine e;
+            const double sr = SRS[it % 5];
+            const int blk = BLK[(it / 5) % 5];
+            e.prepare(sr);
+            Program p = FACTORY[it % NFACTORY];
+            for (int k = 0; k < NPARAM; k++) PSET(p, k, rnd(PARAMS[k].lo, PARAMS[k].hi));
+            e.setProgram(p);
+            for (int n = 0; n < 6; n++) e.noteOn(rnd(0, 127), (float)rnd(1, 127) / 127.0f);
+            const int total = (int)(sr * 0.5);
+            for (int done = 0; done < total && nanAt < 0; done += blk) {
+                if (rnd(0, 7) == 0) { int k = rnd(0, NPARAM - 1); ESET(e, k, rnd(PARAMS[k].lo, PARAMS[k].hi)); }
+                if (rnd(0, 63) == 0) e.noteOff(rnd(0, 127));
+                e.render(L.data(), R.data(), blk);
+                for (int i = 0; i < blk; i++)
+                    if (!std::isfinite(L[i]) || !std::isfinite(R[i])) {
+                        nanAt = it;
+                        break;
+                    }
+            }
+        }
+        CHECK(nanAt < 0, "fuzz (rates, blocks): NaN or infinity (run %d)", nanAt);
+    }
     /* clicks: a switch while a chord sounds (a wave, the effect on/off, its type, a cutoff jump). Measured as the
        hiss of the change (the 2nd difference's energy in 1.3 ms windows) in its first 15 ms against the sound's
        usual (the brighter of before and after: a glide from one to the other is no click) - a click is a burst */

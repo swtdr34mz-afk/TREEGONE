@@ -1209,7 +1209,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
                 y = otaLp(x, g, k);
             y *= 1.0f + 0.45f * k;
         } else {
-            float g = tanW(minf(PI * hz / fos, 1.2f)), kd = 2.0f - 2.12f * std::pow(res, 0.8f), m = cur[SM_MODE];
+            float g = tanW(minf(PI * hz / fos, 1.2f)), kd = 2.0f - 2.12f * std::pow(maxf(res, 0.0f), 0.8f), m = cur[SM_MODE];
             if (os == 4) {
                 float a, b, a0, a1, b0, b1;
                 v.os1.up(x, a, b);
