@@ -7,7 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- [minor] New: SKIN button (in PROGRAMS, right of PHONE) - pick the look from a list: the media player (default) or the four panels from before it (GRAPHITE, CHAMPAGNE, MIDNIGHT, FRONTIER) with their rendered knobs, LIGHT and HQ. It is remembered.
+
+## 1.7.0
+- New: SKIN button (in PROGRAMS, right of PHONE) - pick the look from a list: the media player (default) or the four panels from before it (GRAPHITE, CHAMPAGNE, MIDNIGHT, FRONTIER) with their rendered knobs, LIGHT and HQ. It is remembered.
 - Fix: a rare NaN (silence or a burst) from the SVF filter when its resonance glided down to zero - found by a new test at the sample rates and block sizes DAWs and pluginval use.
 - Fix: on the older panels, LIGHT and GRAPHICS HQ no longer sit on top of TRANSPOSE (they moved next to SKIN).
 
