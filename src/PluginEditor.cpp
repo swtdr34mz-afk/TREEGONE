@@ -16,7 +16,7 @@ constexpr float KD = 60.0f;                      /* a knob's size */
 constexpr float KS = 50.0f;                      /* a small knob's */
 constexpr float BW = 30.0f, BH = 19.0f;          /* a button's */
 constexpr float X0 = 30.0f;
-constexpr float LIGHT_X = 500.0f, GRAPHICS_X = 552.0f, LIGHT_Y = 560.0f;   /* LIGHT and GRAPHICS HQ (the strip, right of UNISON) */                      /* the panel's left edge (the maple before it) */
+                      /* the panel's left edge (the maple before it) */
 
 /* A right click on a control: the host's menu for its parameter (MIDI Learn, automation, ...); never a change of
  * its value. True: the click was the menu's (or a right click with nothing to show) */
@@ -550,6 +550,7 @@ Panel::TreegonePanel(TreegoneProcessor &p) : proc(p)
     setOpaque(true);
     /* the graphics and the light as they were left (any instance) */
     rvart::setHQ(winsize::setting("TREEGONE", "hq", 1.0) > 0.5);
+    rvui::setTheme(juce::jlimit(0, 4, (int)winsize::setting("TREEGONE", "skin", 4.0)));   /* SKIN, as it was left */
     {
         auto l = rvart::scene((int)winsize::setting("TREEGONE", "lightScene", 0.0));
         l.u = (float)winsize::setting("TREEGONE", "lampU", l.u);
@@ -1002,8 +1003,12 @@ void Panel::build()
     /* TREEGONE's own: LIGHT (the lamp, the scene) and GRAPHICS (lit: HQ, finest; dark: SQ, lighter for slower
      * computers) */
     {
+        /* SKIN, LIGHT and GRAPHICS HQ: the PROGRAMS row, right of PHONE (LIGHT and HQ only on the panels of 1.5) */
+        auto *sk = add<Btn>([this] { skinMenu(); }, [] { return false; });
+        sk->setBounds(juce::Rectangle<float>(BW, BH).withCentre(at(PG + 1532, 612)).toNearestInt());
+        sk->label = "SKIN";
         auto *lb = add<Btn>([this] { openLight(); }, [] { return false; });
-        lb->setBounds(juce::Rectangle<float>(BW, BH).withCentre(atStrip(LIGHT_X, LIGHT_Y)).toNearestInt());
+        lb->setBounds(juce::Rectangle<float>(BW, BH).withCentre(at(PG + 1590, 612)).toNearestInt());
         lightButton = lb;
         lb->label = "LIGHT";
         auto *gb = add<Btn>([this] {
@@ -1013,8 +1018,9 @@ void Panel::build()
             rvart::releaseRendered();
             redrawPanel();
         }, [] { return rvart::isHQ(); });
-        gb->setBounds(juce::Rectangle<float>(BW, BH).withCentre(atStrip(GRAPHICS_X, LIGHT_Y)).toNearestInt());
-        gb->label = "GRAPHICS HQ";
+        gb->setBounds(juce::Rectangle<float>(BW, BH).withCentre(at(PG + 1648, 612)).toNearestInt());
+        gb->label = "HQ";
+        hqButton = gb;
         if (col::theme == 4) {   /* (the skin draws its knobs and buttons itself: no lamp scenes, no rendering quality to choose) */
             lb->setVisible(false);
             gb->setVisible(false);
@@ -1568,9 +1574,12 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     legend(1802.9f, 590, "PGM VOLUME", 9.0f);
     legend(1866.0f, 583, "P WHL\nRANGE", 8.5f, 54.0f);
     legend(1917.3f, 583, "KEY\nMODE", 8.5f, 54.0f);
-    if (col::theme != 4)
-    for (auto [x, t, w] : {std::tuple<float, const char *, float>{LIGHT_X, "LIGHT", 130.0f}, {GRAPHICS_X, "GRAPHICS\nHQ", 54.0f}})
-        drawLegend(g, t, Rectangle<float>(w, (9.0f * LG + 3.0f) * (w < 100.0f ? 2.0f : 1.0f) + 3.0f).withCentre(atStrip(x, LIGHT_Y + (w < 100.0f ? 23.0f : 18.0f))), 9.0f * LG);
+    /* SKIN (always), LIGHT and HQ (the panels of 1.5): the PROGRAMS row, right of PHONE */
+    legend(PG + 1532, 630, "SKIN", 9.0f);
+    if (col::theme != 4) {
+        legend(PG + 1590, 630, "LIGHT", 9.0f);
+        legend(PG + 1648, 630, "HQ", 9.0f);
+    }
     /* the name: TREEGONE's own lettering, wide-set, an amber rule under it; the tag beside it */
     {
         const float cx = at(2015.0f, 500.0f).x;
@@ -1677,6 +1686,33 @@ void Panel::applyLight(const rvart::Light &l, bool render)
     winsize::remember("TREEGONE", {{"lightScene", (double)l.scene}, {"lampU", (double)l.u}, {"lampV", (double)l.v}, {"lightWarm", (double)l.warm},
                                  {"lightHard", (double)l.hard}, {"lightCustom", l.custom ? 1.0 : 0.0}});
     repaint();
+}
+
+void Panel::skinMenu()
+{
+    static const char *const NAME[5] = {"GRAPHITE", "CHAMPAGNE", "MIDNIGHT", "FRONTIER", "MEDIA PLAYER"};
+    juce::PopupMenu m;
+    m.addSectionHeader("SKIN");
+    for (int t : {4, 0, 1, 2, 3})
+        m.addItem(1 + t, NAME[t], true, rvui::col::theme == t);
+    juce::Component::SafePointer<TreegonePanel> self(this);
+    m.showMenuAsync(juce::PopupMenu::Options().withMinimumWidth(180), [self](int r) {
+        if (self && r > 0)
+            self->setSkin(r - 1);
+    });
+}
+void Panel::setSkin(int t)
+{
+    if (t == rvui::col::theme)
+        return;
+    rvui::setTheme(t);
+    winsize::remember("TREEGONE", {{"skin", (double)t}});
+    for (auto *c : {lightButton, hqButton})   /* (the media player draws its knobs itself: no lamp, no quality) */
+        if (c) c->setVisible(t != 4);
+    rvart::releaseRendered();
+    redrawPanel();
+    for (auto *c : getChildren())
+        c->repaint();
 }
 
 void Panel::openLight()

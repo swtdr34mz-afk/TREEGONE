@@ -41,10 +41,12 @@ int main(int argc, char **argv)
         proc.setStateInformation(st.getData(), (int)st.getSize());
         std::printf("processed: peak %.3f, state %d bytes, %d programs\n", peak, (int)st.getSize(), proc.programCount());
     }
-    if (auto *t = std::getenv("TREEGONE_THEME"))   /* (a look at another of the themes) */
-        rvui::setTheme(std::atoi(t));
     std::unique_ptr<juce::AudioProcessorEditor> ed(proc.createEditor());
     ed->setSize(TreegonePanel::W, TreegonePanel::H);
+    if (auto *t = std::getenv("TREEGONE_THEME"))   /* (a look at another skin, as SKIN picks it) */
+        for (auto *c : ed->getChildren())
+            if (auto *pn = dynamic_cast<TreegonePanel *>(c))
+                pn->setSkin(std::atoi(t));
     for (auto *c : ed->getChildren())
         for (auto *k : c->getChildren())
             if (auto *lv = dynamic_cast<TreegonePanel::Live *>(k))
