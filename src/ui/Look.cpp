@@ -95,9 +95,9 @@ void setTheme(int t)
         col::chassis = Colour(0xff1d2b40); col::legend = Colour(0xffeee5d2); col::line = Colour(0xffa8b4c4); col::ink = Colour(0xff0f1724);
         col::accent = Colour(0xffffd9a0); col::accentDeep = Colour(0xffe0963a); col::accentOff = Colour(0xff2a2418);
         col::capTop = Colour(0xff55657c); col::capBottom = Colour(0xff2c3a4f); col::skirt = Colour(0xff0c121c);
-    } else {             /* graphite (the look it ships with): a dark grey brushed anodising, light print; one light for keys, LEDs and displays: amber */
+    } else {             /* graphite (the look it ships with): a dark grey brushed anodising, light print; one light for keys, LEDs and displays: cyan */
         col::chassis = Colour(0xff2c2e31); col::legend = Colour(0xffe8e6e1); col::line = Colour(0xffaeb2b6); col::ink = Colour(0xff15171a);
-        col::accent = Colour(0xffffa23a); col::accentDeep = Colour(0xffd4601a); col::accentOff = Colour(0xff2e1a0c);
+        col::accent = Colour(0xff40e2ff); col::accentDeep = Colour(0xff0a8cb8); col::accentOff = Colour(0xff082128);
         col::capTop = Colour(0xff5a5e64); col::capBottom = Colour(0xff34373b); col::skirt = Colour(0xff151618);
     }
 }
