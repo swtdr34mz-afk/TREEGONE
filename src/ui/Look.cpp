@@ -95,9 +95,9 @@ void setTheme(int t)
         col::chassis = Colour(0xff1d2b40); col::legend = Colour(0xffeee5d2); col::line = Colour(0xffa8b4c4); col::ink = Colour(0xff0f1724);
         col::accent = Colour(0xffffd9a0); col::accentDeep = Colour(0xffe0963a); col::accentOff = Colour(0xff2a2418);
         col::capTop = Colour(0xff55657c); col::capBottom = Colour(0xff2c3a4f); col::skirt = Colour(0xff0c121c);
-    } else {             /* graphite: a dark grey brushed anodising, light print, ice-blue light */
+    } else {             /* graphite (the look it ships with): a dark grey brushed anodising, light print; one light for keys, LEDs and displays: amber */
         col::chassis = Colour(0xff2c2e31); col::legend = Colour(0xffe8e6e1); col::line = Colour(0xffaeb2b6); col::ink = Colour(0xff15171a);
-        col::accent = Colour(0xff7fd6ff); col::accentDeep = Colour(0xff1f8fc4); col::accentOff = Colour(0xff0d2530);
+        col::accent = Colour(0xffffa23a); col::accentDeep = Colour(0xffd4601a); col::accentOff = Colour(0xff2e1a0c);
         col::capTop = Colour(0xff5a5e64); col::capBottom = Colour(0xff34373b); col::skirt = Colour(0xff151618);
     }
 }
@@ -380,15 +380,19 @@ void drawButtonLight(juce::Graphics &g, juce::Rectangle<float> r, bool on, bool 
     using namespace juce;
     auto face = r.reduced(1.6f).translated(0.0f, down ? 0.5f : 0.0f);
     if (on) {
-        g.setGradientFill(ColourGradient(Colour(0xffff2a10).withAlpha(0.32f), r.getCentreX(), r.getCentreY(), Colours::transparentBlack,
-                                         r.getRight() + r.getWidth() * 0.4f, r.getCentreY(), true));
-        g.fillEllipse(r.expanded(r.getWidth() * 0.45f, r.getHeight() * 0.9f));
-        ColourGradient lit(Colour(0xffffa070), face.getCentreX(), face.getCentreY() - face.getHeight() * 0.1f, Colour(0xffc81808),
-                           face.getRight(), face.getBottom(), true);
-        lit.addColour(0.45, Colour(0xffff4a1c));
+        /* its light on the plate round it: a soft halo, gone within the button's own margin (no box) */
+        for (int i = 6; i >= 1; i--) {
+            float t = 1.0f - (float)i / 7.0f;
+            g.setColour(col::accent.withAlpha(0.20f * t * t));
+            g.fillRoundedRectangle(face.expanded((float)i + 1.0f), 2.0f + (float)i);
+        }
+        /* the light from inside, through the cap's fine grid: brightest in the middle, deeper to its edges */
+        ColourGradient lit(col::accent.interpolatedWith(Colours::white, 0.55f), face.getCentreX(), face.getCentreY() - face.getHeight() * 0.1f,
+                           col::accentDeep.darker(0.25f), face.getRight(), face.getBottom(), true);
+        lit.addColour(0.45, col::accent);
         g.setGradientFill(lit);
         g.fillRoundedRectangle(face, 1.8f);
-        g.setColour(Colour(0x40a00a00));
+        g.setColour(col::accentDeep.darker(0.9f).withAlpha(0.25f));
         for (float x = face.getX() + 2.0f; x < face.getRight() - 1.0f; x += 2.6f)
             g.drawVerticalLine((int)x, face.getY() + 1.5f, face.getBottom() - 1.5f);
         for (float y = face.getY() + 2.0f; y < face.getBottom() - 1.0f; y += 2.6f)
@@ -1004,13 +1008,7 @@ void drawSeg7(juce::Graphics &g, juce::Rectangle<float> r, const juce::String &t
             g.fillEllipse(x + w + t * 0.6f, y + h - t * 0.6f, t * 1.2f, t * 1.2f);
         }
     }
-    if (col::theme == 4)
-        drawGlass(g, r.reduced(1.0f), 2.0f);
-    else {
-        g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.07f), r.getX(), r.getY(), Colours::transparentWhite, r.getX(),
-                                         r.getCentreY(), false));
-        g.fillRoundedRectangle(r.reduced(1.0f), 2.0f);
-    }
+    drawGlass(g, r.reduced(1.0f), 2.0f);
 }
 
 void drawTag(juce::Graphics &g, juce::Rectangle<float> r)

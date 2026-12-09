@@ -239,19 +239,14 @@ void lampReflection(juce::Graphics &g, juce::Rectangle<float> r, float px)
     Graphics::ScopedSaveState ss(g);
     g.reduceClipRegion(r.toNearestInt());
     g.addTransform(AffineTransform::rotation(ang, c.x, c.y));
-    ColourGradient base(Colours::white.withAlpha(0.035f * bright), c.x, c.y, Colours::transparentWhite, c.x + len, c.y, true);
-    base.addColour(0.5, Colours::white.withAlpha(0.012f * bright));
+    /* (matte powder coat: the lamp a broad soft brightening that runs out across the sheet, the coat showing through;
+     *  no glints) */
+    ignoreUnused(px, rnd, wid);
+    g.addTransform(AffineTransform::scale(1.0f, 0.42f, c.x, c.y));
+    ColourGradient base(Colours::white.withAlpha(0.07f * bright), c.x, c.y, Colours::transparentWhite, c.x + len * 1.3f, c.y, true);
+    base.addColour(0.4, Colours::white.withAlpha(0.03f * bright));
     g.setGradientFill(base);
-    g.fillEllipse(c.x - len, c.y - wid, len * 2.0f, wid * 2.0f);
-    const int n = (int)(2600.0f / jmax(0.3f, px));
-    for (int i = 0; i < n; i++) {
-        float u = rnd.nextFloat() * 2.0f - 1.0f, v = rnd.nextFloat() * 2.0f - 1.0f, e = u * u + v * v;
-        if (e > 1.0f) continue;
-        float a = (1.0f - e) * (1.0f - e) * (0.02f + 0.08f * rnd.nextFloat() * rnd.nextFloat()) * bright;
-        float s = px * (1.0f + 2.5f * rnd.nextFloat());
-        g.setColour(Colours::white.withAlpha(jmin(1.0f, a)));
-        g.fillEllipse(c.x + u * len, c.y + v * wid, s * 2.2f, s);
-    }
+    g.fillEllipse(Rectangle<float>(len * 2.6f, len * 2.6f).withCentre(c));
 }
 
 void panelEdge(juce::Graphics &g, juce::Rectangle<float> r)

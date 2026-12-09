@@ -363,12 +363,7 @@ public:
         g.setColour(Colour(0xff0b0303).withAlpha(0.45f));
         for (float y = r.getY() + 2.0f; y < r.getBottom(); y += 2.0f)
             g.drawHorizontalLine((int)y, r.getX() + 2.0f, r.getRight() - 2.0f);
-        if (col::theme == 4)
-            drawGlass(g, r.reduced(1.0f), 2.0f);
-        else {
-            g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.06f), r.getX(), r.getY(), Colours::transparentWhite, r.getX(), r.getCentreY(), false));
-            g.fillRoundedRectangle(r.reduced(1.0f), 2.0f);
-        }
+        drawGlass(g, r.reduced(1.0f), 2.0f);
     }
     void mouseDown(const juce::MouseEvent &e) override
     {
@@ -556,7 +551,7 @@ Panel::TreegonePanel(TreegoneProcessor &p) : proc(p)
     setOpaque(true);
     /* the graphics and the light as they were left (any instance) */
     rvart::setHQ(winsize::setting("TREEGONE", "hq", 1.0) > 0.5);
-    rvui::setTheme(juce::jlimit(0, 4, (int)winsize::setting("TREEGONE", "skin", 4.0)));   /* SKIN, as it was left */
+    rvui::setTheme(juce::jlimit(0, 4, (int)winsize::setting("TREEGONE", "skin", 0.0)));   /* SKIN, as it was left */
     {
         auto l = rvart::scene((int)winsize::setting("TREEGONE", "lightScene", 0.0));
         l.u = (float)winsize::setting("TREEGONE", "lampU", l.u);
@@ -1124,7 +1119,7 @@ void Panel::build()
         knob(1595, 92, P_F_ENV_AMT);
         knob(1290, 140, P_SVF_MODE, KS);
         pbutton(1660, 58, P_POLE2);
-        button(1660, 128, [this] {
+        button(1660, 134, [this] {
             proc.setValue(P_F_KEY, (proc.value(P_F_KEY) + 1) % 3);
             touch(P_F_KEY);
         }, [this] { return proc.value(P_F_KEY) != 0; })->param = P(P_F_KEY);
@@ -1508,7 +1503,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         legend(1660, 75, "2 POLE", 9.5f);
         small(atR(1638.0f, 94.0f, 15.0f, 10.0f), "Half", Justification::centred, 7.5f);
         small(atR(1667.0f, 94.0f, 15.0f, 10.0f), "Full", Justification::centred, 7.5f);
-        legend(1660, 146, "KEYBOARD", 9.0f);
+        legend(1660, 152, "KEYBOARD", 9.0f);
         const char *e[4] = {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"};
         for (int i = 0; i < 4; i++) {
             legend(1365.0f + 75.0f * (float)i, 240, e[i]);
