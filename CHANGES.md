@@ -7,7 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-[minor]
+
+## 1.8.0
 - New: HW LINK for your real Trigon-6 (GLOBALS > Hardware link: your Trigon-6). Choose its MIDI ports and CONNECT, then GET the sound being played, a program, a bank or all of them into a library (Documents/TREEGONE/Hardware Library, one .syx per sound, exactly as the Trigon sent it). LOAD a sound into TREEGONE, PLAY it on the Trigon, or WRITE it into one of its programs.
 - New: FOLLOW - turn a knob in TREEGONE and the Trigon-6 follows (NRPN). Get a sound from the Trigon first: TREEGONE's changes go onto it, everything TREEGONE has no knob for stays as it was. On the Trigon, set GLOBALS > MIDI Param Receive to NRPN (or All) and MIDI SysEx on.
 
