@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Tests: a third NaN test plays one instance the way a host does (prepared again at another sample rate while notes sound, any block size, parameters at their ends, MPE, bend, sustain, host clock). <!-- no-announce -->
 
 ## 1.7.1
 - MPE: switch it on in the program menu - each note its own pitch bend (48 semitones), pressure and slide (CC 74); saved with the project
