@@ -876,6 +876,9 @@ void Panel::filesDropped(const juce::StringArray &files, int, int)
  * as the code gives it; under it CLOCK, EFFECTS, ARPEGGIATOR (given at x from 1702, moved down) and the
  * PROGRAMS (PG + x: given where they are); at the bottom the strip (given at y from 440). */
 constexpr float PG = 5000.0f;
+/* the Trigon-6's own arrangement (as released): the oscillators' band on top, the clock, effects, arpeggiator and
+ * programs under it, the playing strip at the bottom */
+constexpr bool USE_FIRST_LAYOUT = true;
 /* the layout as first drawn (1760 x 800), then its places drawn closer together (the panel 1650 x 750, the controls
  * and the legends the size they were): less empty space, so a window of the same width shows everything larger */
 static juce::Point<float> atWide(float x, float y);
@@ -890,6 +893,7 @@ static juce::Point<float> squeeze(juce::Point<float> p)   /* (a place on the wid
  * middle; LOW SPLIT, the playing controls and the output at the bottom) */
 static juce::Point<float> arrange(juce::Point<float> p)
 {
+    if (USE_FIRST_LAYOUT) return p;
     float dx = 0.0f, dy = 0.0f;
     if (p.y < 440.0f) {
         dy = 248.0f;
@@ -931,6 +935,7 @@ static const Polish POLISH[] = {
 };
 static juce::Point<float> polish(juce::Point<float> p)
 {
+    if (USE_FIRST_LAYOUT) return p;
     for (auto &q : POLISH)
         if (p.x >= q.x0 && p.x <= q.x1 && p.y >= q.y0 && p.y <= q.y1)
             return {p.x + q.dx, p.y + q.dy};
@@ -939,6 +944,7 @@ static juce::Point<float> polish(juce::Point<float> p)
 /* a frame on the grid (its contents are moved by polish()) */
 static juce::Rectangle<float> gridFrame(const juce::String &title, juce::Rectangle<float> r)
 {
+    if (USE_FIRST_LAYOUT) return r;
     for (auto &q : POLISH)
         if (title == q.title)
             return {q.fx0, q.fy0, q.fx1 - q.fx0, q.fy1 - q.fy0};
@@ -948,8 +954,8 @@ static juce::Point<float> atFrame(float x, float y) { return squeeze(arrange(atW
 static juce::Point<float> at(float x, float y) { return polish(atFrame(x, y)); }
 static juce::Point<float> atWide(float x, float y)
 {
-    if (x >= PG)
-        return {X0 + x - PG, y};
+    if (x >= PG)   /* (LOW SPLIT, at the bottom: moved left, the bottom row's three frames evenly spaced) */
+        return {X0 + x - PG - (y >= 670.0f ? 78.0f : 0.0f), y};
     if (y < 440.0f) {
         if (x < 1702.0f)
             return {X0 + x, y};
@@ -959,7 +965,7 @@ static juce::Point<float> atWide(float x, float y)
         return {X0 + x, y + 182.0f};
     if (x >= 1960.0f)
         return {X0 + x - 465.0f, y + 182.0f};
-    return {X0 + x - 965.0f, y + 182.0f};
+    return {X0 + x - 965.0f - (x >= 1540.0f ? 84.0f : 0.0f), y + 182.0f};   /* (OUTPUT: next to PLAY) */
 }
 static juce::Rectangle<float> atR(float x, float y, float w, float h) { return {at(x, y).x, at(x, y).y, w, h}; }
 /* a place in the bottom strip's left part, past its x 500 too (LIGHT and GRAPHICS HQ, right of UNISON) */
@@ -1017,10 +1023,10 @@ void Panel::build()
     {
         /* SKIN, LIGHT and GRAPHICS HQ: the PROGRAMS row, right of PHONE (LIGHT and HQ only on the panels of 1.5) */
         auto *sk = add<Btn>([this] { skinMenu(); }, [] { return false; });
-        sk->setBounds(juce::Rectangle<float>(BW + 2.0f * BM, BH + 2.0f * BM).withCentre(at(PG + 1532, 612)).toNearestInt());
+        sk->setBounds(juce::Rectangle<float>(BW + 2.0f * BM, BH + 2.0f * BM).withCentre(at(PG + 1531, 612)).toNearestInt());
         sk->label = "SKIN";
         auto *lb = add<Btn>([this] { openLight(); }, [] { return false; });
-        lb->setBounds(juce::Rectangle<float>(BW + 2.0f * BM, BH + 2.0f * BM).withCentre(at(PG + 1590, 612)).toNearestInt());
+        lb->setBounds(juce::Rectangle<float>(BW + 2.0f * BM, BH + 2.0f * BM).withCentre(at(PG + 1595, 612)).toNearestInt());
         lightButton = lb;
         lb->label = "LIGHT";
         auto *gb = add<Btn>([this] {
@@ -1030,7 +1036,7 @@ void Panel::build()
             rvart::releaseRendered();
             redrawPanel();
         }, [] { return rvart::isHQ(); });
-        gb->setBounds(juce::Rectangle<float>(BW + 2.0f * BM, BH + 2.0f * BM).withCentre(at(PG + 1648, 612)).toNearestInt());
+        gb->setBounds(juce::Rectangle<float>(BW + 2.0f * BM, BH + 2.0f * BM).withCentre(at(PG + 1659, 612)).toNearestInt());
         gb->label = "HQ";
         hqButton = gb;
         if (col::theme == 4) {   /* (the skin draws its knobs and buttons itself: no lamp scenes, no rendering quality to choose) */
@@ -1209,11 +1215,12 @@ void Panel::build()
     }
     /* ARPEGGIATOR */
     {
-        pbutton(1738.5f, 330, P_ARP_ON);
-        knob(1800, 340, P_ARP_OCT, KS);
-        choiceLeds(1835, 322, 14, P_ARP_OCT, 3);
-        knob(1885, 340, P_ARP_MODE, KS);
-        choiceLeds(1920, 312, 13, P_ARP_MODE, NARPMODE);
+        /* (room to breathe: ON/OFF and the two knobs in a row, the modes as a row of lights under them) */
+        pbutton(1748, 330, P_ARP_ON);
+        knob(1838, 325, P_ARP_OCT, KS);
+        choiceLeds(1876, 311, 14, P_ARP_OCT, 3);
+        knob(1945, 325, P_ARP_MODE, KS);
+        choiceLeds(1719, 414, 52, P_ARP_MODE, NARPMODE, true);
     }
 
     /* the strip: TRANSPOSE, HOLD, GLIDE RATE, GLIDE, UNISON */
@@ -1256,11 +1263,11 @@ void Panel::build()
      * rows, SOURCE with its three LEDs; WRITE, GLOBALS, LOAD SYX */
     {
         auto *nl = add<NameLine>(*this);
-        nl->setBounds(atR(PG + 852, 460, 374, 52).toNearestInt());
+        nl->setBounds(atR(PG + 860, 462, 340, 50).toNearestInt());
         nl->onClick = [this, nl](const juce::MouseEvent &) { programMenu(nl->getScreenBounds()); };
-        auto *bank = button(PG + 900, 590, [this] { stepBank(); }, [] { return false; });
+        auto *bank = button(PG + 888, 612, [this] { stepBank(); }, [] { return false; });
         bank->setSize(36 + (int)(2.0f * BM), 30 + (int)(2.0f * BM));
-        bank->setCentrePosition(at(PG + 900, 590).toInt());
+        bank->setCentrePosition(at(PG + 888, 612).toInt());
         auto *s = add<Seg>(3, [this] {
             if (showingValue() && shownParam >= 0) {
                 char t[8];
@@ -1269,7 +1276,7 @@ void Panel::build()
             }
             return juce::String(proc.numberInSource(proc.getCurrentProgram()) % 1000).paddedLeft('0', 3);
         });
-        place(s, PG + 1052, 586, 112, 50);
+        place(s, PG + 1030, 607, 112, 50);
         s->onClick = [this, s](const juce::MouseEvent &) { programMenu(s->getScreenBounds()); };
         s->onWheel = [this](int d) {
             int n = proc.programCount();
@@ -1284,22 +1291,22 @@ void Panel::build()
                 shownGlobal = nullptr;
             };
         };
-        button(PG + 1010, 537, step(-1), [] { return false; });
-        button(PG + 1094, 537, step(1), [] { return false; });
-        auto *tens = button(PG + 1204, 590, [this] { stepTens(); }, [] { return false; });
+        button(PG + 990, 540, step(-1), [] { return false; });
+        button(PG + 1070, 540, step(1), [] { return false; });
+        auto *tens = button(PG + 1172, 612, [this] { stepTens(); }, [] { return false; });
         tens->setSize(36 + (int)(2.0f * BM), 30 + (int)(2.0f * BM));
-        tens->setCentrePosition(at(PG + 1204, 590).toInt());
+        tens->setCentrePosition(at(PG + 1172, 612).toInt());
         for (int d = 0; d < 10; d++)
-            button(PG + 1300.0f + 58.0f * (float)(d % 5), 478.0f + 56.0f * (float)(d / 5), [this, d] { selectDigit(d); },
+            button(PG + 1275.0f + 64.0f * (float)(d % 5), 478.0f + 56.0f * (float)(d / 5), [this, d] { selectDigit(d); },
                    [this, d] { return proc.numberInSource(proc.getCurrentProgram()) % 10 == d; });
-        button(PG + 1300, 612, [this] { writeDialog(); }, [] { return false; });
+        button(PG + 1275, 612, [this] { writeDialog(); }, [] { return false; });
         /* PHONE: the phone remote's QR code (lit while the remote is on) */
-        button(PG + 1474, 612, [this] { proc.remote.showPanel(*this, juce::Rectangle<int>(44, 26).withCentre(at(PG + 1474, 612).toInt())); },
+        button(PG + 1467, 612, [this] { proc.remote.showPanel(*this, juce::Rectangle<int>(44, 26).withCentre(at(PG + 1467, 612).toInt())); },
                [this] { return proc.remote.isEnabled(); });
-        auto *gb = button(PG + 1358, 612, [] {}, [] { return false; });
+        auto *gb = button(PG + 1339, 612, [] {}, [] { return false; });
         gb->setComponentID("globals");
-        button(PG + 1416, 612, [this] { loadSyx(); }, [] { return false; });
-        button(PG + 1600, 478, [this] { stepSource(); }, [] { return false; });
+        button(PG + 1403, 612, [this] { loadSyx(); }, [] { return false; });
+        button(PG + 1612, 478, [this] { stepSource(); }, [] { return false; });
         add<Leds>(3, [this](int i) { return proc.sourceOf(proc.getCurrentProgram()) == i ? 1.0f : 0.0f; }, [this](int i) {
             int a = proc.firstOf(i);
             if (a >= 0)
@@ -1528,13 +1535,13 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     small(C(1948, 150, 140, 11), "EFFECT PARAMETERS", Justification::centred, 8.5f);
     legend(2075, 203.6f, "SYNC", 9.0f);
     legend(2159, 218, "DRY <> WET", 9.0f);
-    legend(1738.5f, 348, "ON/OFF", 9.0f);
-    legend(1800, 375, "OCTAVES", 9.0f);
+    legend(1748, 348, "ON/OFF", 9.0f);
+    legend(1838, 360, "OCTAVES", 9.0f);
     for (int i = 0; i < 3; i++)
-        small(atR(1843.0f, 315.0f + 14.0f * (float)i, 14.0f, 13.0f), String(i + 1), Justification::centredLeft, 9.0f);
-    legend(1885, 375, "MODE", 9.0f);
+        small(atR(1884.0f, 304.0f + 14.0f * (float)i, 14.0f, 13.0f), String(i + 1), Justification::centredLeft, 9.0f);
+    legend(1945, 360, "MODE", 9.0f);
     for (int i = 0; i < NARPMODE; i++)
-        small(atR(1928.0f, 305.5f + 13.0f * (float)i, 60.0f, 13.0f), ARPMODE_NAME[i], Justification::centredLeft, 8.5f);
+        small(C(1745.0f + 52.0f * (float)i, 431.0f, 52.0f, 13.0f), ARPMODE_NAME[i], Justification::centred, 8.5f);
     /* the strip */
     g.setColour(col::frame.withAlpha(0.9f));
     /* (no line over the strip: the bottom row has its own frames) */
@@ -1561,24 +1568,24 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     legend(PG + 1370, 760, "+1 VOICE", 9.0f);
     /* the program block */
     drawSection(g, gridFrame("PROGRAMS", R(PG + 838, 440, PG + 1695, 660)), "PROGRAMS");
-    legend(PG + 900, 566, "BANK", 9.0f);
-    legend(PG + 900, 615, "SELECT", 9.0f);
-    legend(PG + 1052, 621, "BANK  PROGRAM", 9.0f);
-    legend(PG + 962, 537, "PREV", 9.0f);
-    legend(PG + 1142, 537, "NEXT", 9.0f);
-    legend(PG + 1204, 566, "TENS", 9.0f);
-    legend(PG + 1204, 615, "SELECT", 9.0f);
+    legend(PG + 888, 590, "BANK", 9.0f);
+    legend(PG + 888, 632, "SELECT", 9.0f);
+    legend(PG + 1030, 643, "BANK  PROGRAM", 9.0f);
+    legend(PG + 944, 540, "PREV", 9.0f);
+    legend(PG + 1116, 540, "NEXT", 9.0f);
+    legend(PG + 1172, 590, "TENS", 9.0f);
+    legend(PG + 1172, 632, "SELECT", 9.0f);
     for (int d = 0; d < 10; d++)
-        legend(PG + 1300.0f + 58.0f * (float)(d % 5), 500.0f + 56.0f * (float)(d / 5), String(d), 11.0f);
-    legend(PG + 1300, 630, "WRITE", 9.0f);
-    legend(PG + 1358, 630, "GLOBALS", 9.0f);
-    legend(PG + 1416, 630, "LOAD SYX", 9.0f);
-    legend(PG + 1474, 630, "PHONE", 9.0f);
-    legend(PG + 1600, 496, "SOURCE", 9.0f);
+        legend(PG + 1275.0f + 64.0f * (float)(d % 5), 500.0f + 56.0f * (float)(d / 5), String(d), 11.0f);
+    legend(PG + 1275, 630, "WRITE", 9.0f);
+    legend(PG + 1339, 630, "GLOBALS", 9.0f);
+    legend(PG + 1403, 630, "LOAD SYX", 9.0f);
+    legend(PG + 1467, 630, "PHONE", 9.0f);
+    legend(PG + 1612, 496, "SOURCE", 9.0f);
     {
         const char *sn[3] = {"TREEGONE", "TRIGON .SYX", "USER"};
         for (int i = 0; i < 3; i++)
-            small(atR(PG + 1604.0f, 516.0f + 15.0f * (float)i, 85.0f, 15.0f), sn[i], Justification::centredLeft, 8.5f);
+            small(atR(PG + 1602.0f, 516.0f + 15.0f * (float)i, 85.0f, 15.0f), sn[i], Justification::centredLeft, 8.5f);
     }
     legend(1568.9f, 590, "DISTORTION", 9.0f);
     legend(1646.9f, 590, "VINTAGE", 9.0f);
@@ -1587,10 +1594,10 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     legend(1866.0f, 583, "P WHL\nRANGE", 8.5f, 54.0f);
     legend(1917.3f, 583, "KEY\nMODE", 8.5f, 54.0f);
     /* SKIN (always), LIGHT and HQ (the panels of 1.5): the PROGRAMS row, right of PHONE */
-    legend(PG + 1532, 630, "SKIN", 9.0f);
+    legend(PG + 1531, 630, "SKIN", 9.0f);
     if (col::theme != 4) {
-        legend(PG + 1590, 630, "LIGHT", 9.0f);
-        legend(PG + 1648, 630, "HQ", 9.0f);
+        legend(PG + 1595, 630, "LIGHT", 9.0f);
+        legend(PG + 1659, 630, "HQ", 9.0f);
     }
     /* the name: TREEGONE's own lettering, wide-set, an amber rule under it; the tag beside it */
     {
