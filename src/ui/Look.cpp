@@ -593,6 +593,43 @@ void drawPanelFace(juce::Graphics &g, juce::Rectangle<float> r, float sc)
      * patch; a little dust */
     using namespace juce;
     ignoreUnused(sc);
+    if (col::theme == 0) {   /* (graphite, as released: the Trigon-6's black powder-coated steel) */
+    /* the steel's black, a little warmer and cooler in large soft patches (the coat thicker and thinner) */
+        g.setColour(Colour(0xff141416));
+        g.fillRect(r);
+        Random rnd(1923);
+        for (int i = 0; i < (int)(r.getWidth() * r.getHeight() / 30000.0f); i++) {
+            float x = r.getX() + rnd.nextFloat() * r.getWidth(), y = r.getY() + rnd.nextFloat() * r.getHeight();
+            float s = 40.0f + rnd.nextFloat() * 180.0f;
+            Colour c = rnd.nextFloat() < 0.5f ? Colour(0xff26262a) : Colour(0xff0a0a0b);
+            ColourGradient cg(c.withAlpha(0.08f), x, y, c.withAlpha(0.0f), x + s, y, true);
+            g.setGradientFill(cg);
+            g.fillEllipse(x - s, y - s, s * 2.0f, s * 2.0f);
+        }
+        /* the coat, at this density */
+        {
+            auto &cache = get().coat;
+            int key = jlimit(4, 32, (int)std::lround(sc * 4.0f));
+            auto it = cache.find(key);
+            if (it == cache.end())
+                it = cache.emplace(key, makeCoat((float)key / 4.0f)).first;
+            Graphics::ScopedSaveState ss(g);
+            g.reduceClipRegion(r.toNearestInt());
+            float k = 4.0f / (float)key;
+            g.setFillType(FillType(it->second, AffineTransform::scale(k).translated(r.getX(), r.getY())));
+            g.fillRect(r);
+        }
+        /* the light across the sheet: brighter at the upper left, a soft sheen across the middle */
+        g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.035f), r.getX(), r.getY(), Colours::black.withAlpha(0.16f), r.getRight(),
+                                         r.getBottom(), false));
+        g.fillRect(r);
+        ColourGradient sheen(Colours::white.withAlpha(0.0f), r.getX(), r.getY() + r.getHeight() * 0.1f, Colours::white.withAlpha(0.0f),
+                             r.getRight(), r.getBottom(), false);
+        sheen.addColour(0.42, Colours::white.withAlpha(0.025f));
+        g.setGradientFill(sheen);
+        g.fillRect(r);
+        return;
+    }
     const bool light = col::theme == 1;
     g.setGradientFill(ColourGradient(col::chassis.brighter(light ? 0.06f : 0.12f), r.getX(), r.getY(), col::chassis.darker(light ? 0.12f : 0.25f), r.getX(), r.getBottom(), false));
     g.fillRect(r);
@@ -1039,7 +1076,7 @@ void drawGlass(juce::Graphics &g, juce::Rectangle<float> r, float rad)
     auto c = Point<float>(r.getX() + r.getWidth() * 0.3f, r.getY() + r.getHeight() * 0.3f);
     const float w = jmax(r.getWidth() * 0.55f, r.getHeight() * 1.4f);
     g.addTransform(AffineTransform::scale(1.0f, 0.42f, c.x, c.y).followedBy(AffineTransform::rotation(-0.45f, c.x, c.y)));
-    g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.11f), c.x, c.y, Colours::transparentWhite, c.x + w * 0.5f, c.y, true));
+    g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.17f), c.x, c.y, Colours::transparentWhite, c.x + w * 0.5f, c.y, true));
     g.fillEllipse(Rectangle<float>(w, w).withCentre(c));
 }
 

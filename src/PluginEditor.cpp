@@ -1367,8 +1367,12 @@ void Panel::build()
 void Panel::paintBackground(juce::Graphics &g, float sc)
 {
     using namespace juce;
-    const float wood = 0.0f;   /* (TREEGONE's own chassis: no wooden cheeks) */
-    auto face = Rectangle<float>(0.0f, 0.0f, (float)W, (float)H);
+    const float wood = col::theme == 0 ? 24.0f : 0.0f;   /* (graphite: the Trigon-6's maple cheeks; the other looks none) */
+    auto face = Rectangle<float>(wood, 0.0f, (float)W - 2.0f * wood, (float)H);
+    if (wood > 0.0f) {
+        drawMaple(g, {0.0f, 0.0f, wood, (float)H}, 11);
+        drawMaple(g, {(float)W - wood, 0.0f, wood, (float)H}, 29);
+    }
     drawPanelFace(g, face, sc);
     auto R = [](float x0, float y0, float x1, float y1) { return juce::Rectangle<float>(atFrame(x0, y0), atFrame(x1, y1)); };
     auto C = [](float x, float y, float w, float h) { return Rectangle<float>(w, h).withCentre(at(x, y)); };
@@ -1833,7 +1837,7 @@ TreegoneEditor::TreegoneEditor(TreegoneProcessor &p) : AudioProcessorEditor(&p),
     sized = true;
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
     addAndMakeVisible(help);
-    help.place(0.988f, 0.47f, 0.011f);
+    help.place(0.946f, 0.957f, 0.011f);
     swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(c, pt);
@@ -1845,7 +1849,7 @@ TreegoneEditor::TreegoneEditor(TreegoneProcessor &p) : AudioProcessorEditor(&p),
 
 void TreegoneEditor::resized()
 {
-    help.place(0.988f, 0.47f, 0.011f);
+    help.place(0.946f, 0.957f, 0.011f);
     float s = (float)getWidth() / (float)TreegonePanel::W;
     zoom.resized();                          /* (the panel\'s scale, or the zoomed section\'s) */
     if (!sized)
