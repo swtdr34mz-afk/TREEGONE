@@ -446,6 +446,69 @@ int main(int argc, char **argv)
         }
         CHECK(nanAt < 0, "fuzz (rates, blocks): NaN or infinity (run %d)", nanAt);
     }
+    /* the same as a host does it to one instance: prepared again at another rate while notes sound, any block size,
+       parameters often at their ends, MPE, bend, wheel, pressure, sustain, hold and the host clock in between
+       (pluginval does all of this; its NaN of 2026-12-01 was the SVF resonance below zero, fixed in 1.7.0) */
+    {
+        uint32_t seed = 0xD1CE5u;
+        auto rnd = [&seed](int lo, int hi) { seed = seed * 1664525u + 1013904223u; return lo + (int)((seed >> 8) % (uint32_t)(hi - lo + 1)); };
+        const double SRS[8] = {22050.0, 32000.0, 44100.0, 48000.0, 88200.0, 96000.0, 176400.0, 192000.0};
+        int nanAt = -1;
+        std::vector<float> L(4096), R(4096);
+        for (int it = 0; it < 60 && nanAt < 0; it++) {
+            Engine e;
+            Program p = FACTORY[it % NFACTORY];
+            for (int k = 0; k < NPARAM; k++) PSET(p, k, rnd(PARAMS[k].lo, PARAMS[k].hi));
+            e.setProgram(p);
+            e.setVoices(rnd(0, 1) ? 12 : 6);
+            e.setQuality(rnd(0, 1));
+            e.setMpe(rnd(0, 3) == 0);
+            for (int pr = 0; pr < 3 && nanAt < 0; pr++) {
+                const double sr = SRS[rnd(0, 7)];
+                e.prepare(sr);
+                for (int n = rnd(1, 10); n > 0; n--) { e.noteChannel(rnd(0, 16)); e.noteOn(rnd(0, 127), (float)rnd(0, 127) / 127.0f); }
+                const int total = (int)(sr * 0.4);
+                for (int done = 0; done < total && nanAt < 0;) {
+                    const int blk = rnd(0, 3) == 0 ? rnd(1, 4096) : (1 << rnd(0, 12));
+                    switch (rnd(0, 15)) {
+                    case 0: case 1: case 2: case 3: {
+                        int k = rnd(0, NPARAM - 1);
+                        ESET(e, k, rnd(0, 2) ? rnd(PARAMS[k].lo, PARAMS[k].hi) : (rnd(0, 1) ? PARAMS[k].lo : PARAMS[k].hi));
+                        break;
+                    }
+                    case 4: e.noteOn(rnd(0, 127), (float)rnd(0, 127) / 127.0f); break;
+                    case 5: e.noteOff(rnd(0, 127)); break;
+                    case 6: e.bend((float)rnd(-100, 100) / 100.0f); break;
+                    case 7: e.modWheel((float)rnd(0, 100) / 100.0f); break;
+                    case 8: e.pressure((float)rnd(0, 100) / 100.0f); break;
+                    case 9:
+                        e.mpeBend(rnd(0, 16), (float)rnd(-100, 100) / 100.0f);
+                        e.mpeSlide(rnd(0, 16), (float)rnd(0, 100) / 100.0f);
+                        e.mpePressure(rnd(0, 16), (float)rnd(0, 100) / 100.0f);
+                        break;
+                    case 10: e.sustain(rnd(0, 1) != 0); break;
+                    case 11: e.host(rnd(0, 1) != 0, rnd(0, 10000) / 7.0, rnd(20, 300), rnd(0, 1) != 0); break;
+                    case 12:
+                        if (rnd(0, 20) == 0) {
+                            for (int k = 0; k < NPARAM; k++) PSET(p, k, rnd(PARAMS[k].lo, PARAMS[k].hi));
+                            e.setProgram(p);
+                        }
+                        break;
+                    case 13: if (rnd(0, 10) == 0) e.hold(rnd(0, 1) != 0); break;
+                    default: break;
+                    }
+                    e.render(L.data(), R.data(), blk);
+                    for (int i = 0; i < blk; i++)
+                        if (!std::isfinite(L[i]) || !std::isfinite(R[i])) {
+                            nanAt = it;
+                            break;
+                        }
+                    done += blk;
+                }
+            }
+        }
+        CHECK(nanAt < 0, "fuzz (one instance, re-prepared, MPE, ends): NaN or infinity (run %d)", nanAt);
+    }
     /* clicks: a switch while a chord sounds (a wave, the effect on/off, its type, a cutoff jump). Measured as the
        hiss of the change (the 2nd difference's energy in 1.3 ms windows) in its first 15 ms against the sound's
        usual (the brighter of before and after: a glide from one to the other is no click) - a click is a burst */
