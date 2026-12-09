@@ -269,11 +269,25 @@ public:
     }
 
 private:
+    /* a margin round the LEDs, inside the component: room for their glow on the panel (fading out before its edge,
+     * no box); the places given are the LEDs' own, the component grows by it once */
+    static constexpr int LM = 9;
+    bool grown = false, growing = false;
+    void resized() override
+    {
+        if (grown || growing)
+            return;
+        grown = growing = true;
+        setBounds(getBounds().expanded(LM));
+        growing = false;
+    }
+    bool hitTest(int x, int y) override { return getLocalBounds().reduced(LM - 2).contains(x, y); }
     juce::Point<float> centre(int i) const
     {
+        const float w = (float)getWidth() - 2.0f * LM, h = (float)getHeight() - 2.0f * LM;
         if (horizontal)
-            return {((float)i + 0.5f) * (float)getWidth() / (float)n, (float)getHeight() * 0.5f};
-        return {6.0f, ((float)i + 0.5f) * (float)getHeight() / (float)n};
+            return {LM + ((float)i + 0.5f) * w / (float)n, LM + h * 0.5f};
+        return {LM + 6.0f, LM + ((float)i + 0.5f) * h / (float)n};
     }
     int n;
     std::function<float(int)> level;
@@ -351,10 +365,16 @@ public:
         Colour on = col::accent;   /* (TREEGONE's displays: its light) */
         auto line = [&](const String &s, Rectangle<float> a, float h, float alpha) {
             g.setFont(font(Face::mono, h));
-            g.setColour(on.withAlpha(0.25f * alpha));
-            for (auto o : {Point<float>(-0.8f, 0.0f), Point<float>(0.8f, 0.0f), Point<float>(0.0f, 0.8f)})
+            /* (analogue: the light blooms in the smoked glass round each dot, wide and faint, then closer) */
+            g.setColour(on.withAlpha(0.06f * alpha));
+            for (int k = 0; k < 8; k++) {
+                float an = (float)k * 0.785f;
+                g.drawText(s, a.translated(2.2f * std::cos(an), 2.2f * std::sin(an)), Justification::centredLeft, true);
+            }
+            g.setColour(on.withAlpha(0.22f * alpha));
+            for (auto o : {Point<float>(-0.8f, 0.0f), Point<float>(0.8f, 0.0f), Point<float>(0.0f, 0.8f), Point<float>(0.0f, -0.8f)})
                 g.drawText(s, a.translated(o.x, o.y), Justification::centredLeft, true);
-            g.setColour(on.interpolatedWith(Colours::white, 0.25f).withAlpha(alpha));
+            g.setColour(on.interpolatedWith(Colours::white, 0.45f).withAlpha(alpha));
             g.drawText(s, a, Justification::centredLeft, true);
         };
         line(top, in.removeFromTop(in.getHeight() * 0.5f), 17.0f, 1.0f);

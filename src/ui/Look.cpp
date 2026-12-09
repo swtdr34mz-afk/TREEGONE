@@ -383,7 +383,7 @@ void drawButtonLight(juce::Graphics &g, juce::Rectangle<float> r, bool on, bool 
         /* its light on the plate round it: a soft halo, gone within the button's own margin (no box) */
         for (int i = 6; i >= 1; i--) {
             float t = 1.0f - (float)i / 7.0f;
-            g.setColour(col::accent.withAlpha(0.20f * t * t));
+            g.setColour(col::accent.withAlpha(0.27f * t * t));
             g.fillRoundedRectangle(face.expanded((float)i + 1.0f), 2.0f + (float)i);
         }
         /* the light from inside, through the cap's fine grid: brightest in the middle, deeper to its edges */
@@ -430,15 +430,24 @@ void drawLed(juce::Graphics &g, juce::Point<float> c, float s, float level)
     using namespace juce;
     level = jlimit(0.0f, 1.0f, level);
     auto body = Rectangle<float>(s * 1.5f, s).withCentre(c);
-    if (level > 0.02f) {
-        g.setGradientFill(ColourGradient(col::accent.withAlpha(0.6f * level), c.x, c.y, Colours::transparentBlack, c.x + s * 2.2f, c.y, true));
-        g.fillEllipse(Rectangle<float>(s * 4.4f, s * 3.6f).withCentre(c));
+    if (level > 0.02f) {   /* (its light on the panel: a wide faint bloom and a closer, brighter one, round, gone before 8.5 units) */
+        for (auto [rad, a] : {std::pair<float, float>{8.4f, 0.20f}, {5.0f, 0.38f}}) {
+            ColourGradient bl(col::accent.withAlpha(a * level), c.x, c.y, col::accent.withAlpha(0.0f), c.x + rad, c.y, true);
+            bl.addColour(0.45, col::accent.withAlpha(a * level * 0.35f));
+            g.setGradientFill(bl);
+            g.fillEllipse(Rectangle<float>(rad * 2.0f, rad * 2.0f).withCentre(c));
+        }
     }
     g.setColour(Colours::black.withAlpha(0.9f));
     g.fillRect(body.expanded(1.0f));
     g.setGradientFill(ColourGradient(col::accentOff.brighter(0.2f).interpolatedWith(col::accent.brighter(0.5f), level), c.x, c.y,
                                      col::accentOff.interpolatedWith(col::accentDeep, level), body.getRight(), body.getBottom(), true));
     g.fillRect(body);
+    if (level > 0.02f) {   /* (its hot middle, nearly white, as a lit LED looks to a camera) */
+        g.setGradientFill(ColourGradient(col::accent.interpolatedWith(Colours::white, 0.75f).withAlpha(0.9f * level), c.x, c.y,
+                                         col::accent.withAlpha(0.0f), c.x + s * 0.7f, c.y, true));
+        g.fillEllipse(Rectangle<float>(s * 1.3f, s * 0.9f).withCentre(c));
+    }
 }
 
 /* ------------------------------------------------------------------- sections and the face --- */
@@ -1031,10 +1040,19 @@ void drawSeg7(juce::Graphics &g, juce::Rectangle<float> r, const juce::String &t
             bool lit = (segs[(size_t)i] >> k) & 1;
             auto ln = seg(k);
             if (lit && level > 0.0f) {
-                g.setColour(on.withAlpha(0.22f * level));
-                g.drawLine(ln, t * 2.6f);
-                g.setColour(on.interpolatedWith(Colour(0xffffb090), 0.25f).withMultipliedAlpha(level));
+                /* analogue: the light blooms in the smoked glass (wide and faint, then closer and brighter), the
+                 * segment itself bright, its middle nearly white */
+                Path sp;
+                sp.startNewSubPath(ln.getStart());
+                sp.lineTo(ln.getEnd());
+                for (auto [w, a] : {std::pair<float, float>{3.4f, 0.05f}, {2.6f, 0.07f}, {1.9f, 0.13f}}) {
+                    g.setColour(on.withAlpha(a * level));
+                    g.strokePath(sp, PathStrokeType(t * w, PathStrokeType::curved, PathStrokeType::rounded));
+                }
+                g.setColour(on.withMultipliedAlpha(level));
                 g.drawLine(ln, t);
+                g.setColour(on.interpolatedWith(Colours::white, 0.6f).withAlpha(0.85f * level));
+                g.drawLine(ln, t * 0.4f);
             } else {
                 g.setColour(off);
                 g.drawLine(ln, t);
