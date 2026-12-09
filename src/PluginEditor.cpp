@@ -1719,7 +1719,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     /* the name: TREEGONE's own lettering, wide-set, an amber rule under it; the tag beside it */
     {
         const float cx = at(2015.0f, 500.0f).x;
-        auto f = font(Face::title, 40.0f).withExtraKerningFactor(0.22f);
+        auto f = font(Face::title, col::theme == 0 ? 41.0f : 40.0f).withExtraKerningFactor(0.22f);
         GlyphArrangement ga;
         ga.addLineOfText(f, "TREEGONE", 0.0f, 0.0f);
         Path p;
@@ -1755,6 +1755,27 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
             g.fillPath(p, AffineTransform::translation(2.5f, 2.5f));
             g.setGradientFill(chrome);
             g.fillPath(p);
+        } else if (col::theme == 0) {
+            /* pressed into the steel: the letters sunk into the powder coat (the coat's grain still in them, a shade
+             * darker), their upper and left walls in shadow, the lower and right walls catching the lamp, a faint lit
+             * lip round the outside where the sheet bends down into them */
+            g.setColour(Colours::white.withAlpha(0.11f));
+            g.fillPath(p, AffineTransform::translation(0.9f, 1.1f));
+            g.setColour(Colours::black.withAlpha(0.35f));
+            g.fillPath(p, AffineTransform::translation(-0.6f, -0.7f));
+            g.setColour(Colour(0xff050506).withAlpha(0.55f));
+            g.fillPath(p);
+            {
+                Graphics::ScopedSaveState ss(g);
+                g.reduceClipRegion(p);
+                g.setColour(Colours::black.withAlpha(0.75f));   /* (the walls facing away from the lamp) */
+                g.strokePath(p, PathStrokeType(3.0f), AffineTransform::translation(1.6f, 1.9f));
+                g.setColour(Colours::white.withAlpha(0.22f));   /* (the walls facing it) */
+                g.strokePath(p, PathStrokeType(1.6f), AffineTransform::translation(-1.1f, -1.3f));
+                auto pb = p.getBounds();                         /* (the lamp from the left: the bottom a hair lighter) */
+                g.setGradientFill(ColourGradient(Colours::transparentWhite, 0.0f, pb.getY(), Colours::white.withAlpha(0.04f), 0.0f, pb.getBottom(), false));
+                g.fillRect(pb);
+            }
         } else {
             g.setColour(col::legend);
             g.fillPath(p);
