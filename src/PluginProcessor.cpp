@@ -373,14 +373,19 @@ void TreegoneProcessor::handleMidi(const juce::MidiMessage &m)
         splitLearn = false;
         return;
     }
-    if (m.isNoteOn())
+    const int ch = m.getChannel();
+    engine.setMpe(mpeOn.load());
+    if (m.isNoteOn()) {
+        engine.noteChannel(ch);
         engine.noteOn(juce::jlimit(0, 127, m.getNoteNumber() + 12 * transpose), m.getFloatVelocity());
+        engine.noteChannel(0);
+    }
     else if (m.isNoteOff())
         engine.noteOff(juce::jlimit(0, 127, m.getNoteNumber() + 12 * transpose));
     else if (m.isPitchWheel())
-        engine.bend((float)(m.getPitchWheelValue() - 8192) / 8192.0f);
+        engine.mpeBend(ch, (float)(m.getPitchWheelValue() - 8192) / 8192.0f);
     else if (m.isChannelPressure())
-        engine.pressure((float)m.getChannelPressureValue() / 127.0f);
+        engine.mpePressure(ch, (float)m.getChannelPressureValue() / 127.0f);
     else if (m.isAftertouch())
         engine.pressure((float)m.getAfterTouchValue() / 127.0f);
     else if (m.isSustainPedalOn() || m.isSustainPedalOff())
@@ -388,6 +393,7 @@ void TreegoneProcessor::handleMidi(const juce::MidiMessage &m)
     else if (m.isController()) {
         int cc = m.getControllerNumber();
         float v = (float)m.getControllerValue() / 127.0f;
+        if (cc == 74 && mpeOn.load() && ch >= 2) { engine.mpeSlide(ch, v); return; }   /* (MPE slide: that note's) */
         switch (cc) {
         case 1: engine.modWheel(v); break;
         case 120: engine.panic(); break;
@@ -525,6 +531,7 @@ void TreegoneProcessor::getStateInformation(juce::MemoryBlock &destData)
     state.setProperty("program", program, nullptr);
     state.setProperty("uiScale", (double)uiScale.load(), nullptr);
     state.setProperty("uiScaleSet", uiScaleSet.load(), nullptr);
+    state.setProperty("mpe", mpeOn.load(), nullptr);
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     auto *pg = xml->createNewChildElement("TREEGONEPROGRAM");
     programToXml(currentProgram(), *pg);
@@ -546,6 +553,7 @@ void TreegoneProcessor::setStateInformation(const void *data, int sizeInBytes)
     program = juce::jlimit(0, juce::jmax(0, programCount() - 1), (int)state.getProperty("program", 0));
     uiScale = (float)(double)state.getProperty("uiScale", 0.9);
     uiScaleSet = (bool)state.getProperty("uiScaleSet", false);
+    mpeOn = (bool)state.getProperty("mpe", false);
     apvts.replaceState(state);
     if (hasProg) {
         for (int i = 0; i < NPARAM; i++)
