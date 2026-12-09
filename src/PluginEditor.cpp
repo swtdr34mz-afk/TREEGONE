@@ -299,6 +299,48 @@ public:
     swtd::Found tip() { swtd::Found f; f.param = param ? param() : nullptr; return f; }
 };
 
+/* ------------------------------------------------ FILTER's title: a click picks the filter type --- */
+/* (TREEGONE's three filters on a panel laid out as the Trigon-6's: the title itself is the switch, a lamp and the
+ *  type's name under it; a right click: the types and the SVF's mode in a menu) */
+class TitleSwitch : public juce::Component, public Panel::Live
+{
+public:
+    std::function<int()> value;
+    std::function<juce::String()> name;
+    std::function<void()> next;
+    std::function<void(juce::Rectangle<int>)> menu;
+    void paint(juce::Graphics &g) override
+    {
+        using namespace juce;
+        auto f = font(Face::title, 9.0f * 1.3f);
+        auto t = name();
+        float tw = textWidth(f, t), led = 9.0f, x = ((float)getWidth() - tw - led - 5.0f) * 0.5f, y = (float)getHeight() - 9.0f;
+        drawLed(g, {x + led * 0.5f, y}, 4.2f, 1.0f);
+        g.setColour(col::legend);
+        g.setFont(f);
+        g.drawText(t, Rectangle<float>(x + led + 5.0f, y - 8.0f, tw + 4.0f, 16.0f), Justification::centredLeft, false);
+    }
+    void poll() override
+    {
+        auto t = name();
+        if (t != shown) {
+            shown = t;
+            repaint();
+        }
+    }
+    void mouseDown(const juce::MouseEvent &e) override
+    {
+        if (e.mods.isPopupMenu()) {
+            if (menu) menu(getScreenBounds());
+        } else if (next)
+            next();
+        poll();
+    }
+    swtd::Found tip() { swtd::Found f; return f; }
+private:
+    juce::String shown;
+};
+
 /* ------------------------------------------------------------------- a seven-segment display --- */
 class Seg : public juce::Component, public Panel::Live
 {
@@ -988,6 +1030,7 @@ static juce::Point<float> atWide(float x, float y)
     return {X0 + x - 965.0f - (x >= 1540.0f ? 84.0f : 0.0f), y + 182.0f};   /* (OUTPUT: next to PLAY) */
 }
 static juce::Rectangle<float> atR(float x, float y, float w, float h) { return {at(x, y).x, at(x, y).y, w, h}; }
+static juce::Rectangle<float> C0(float x, float y, float w, float h) { return juce::Rectangle<float>(w, h).withCentre(at(x, y)); }
 /* a place in the bottom strip's left part, past its x 500 too (LIGHT and GRAPHICS HQ, right of UNISON) */
 static juce::Point<float> atStrip(float x, float y) { return squeeze({X0 + x, y + 182.0f}); }
 
@@ -1133,19 +1176,56 @@ void Panel::build()
         knob(1180, ry[1] + 4, P_NOISE);
         pbutton(1180, ry[2], P_O3_KEY);
     }
-    /* FILTER: TYPE (TREEGONE's), CUTOFF, RESONANCE, ENV AMT, SVF MODE; 2 POLE, KEYBOARD; the envelope */
+    /* FILTER, exactly as the Trigon-6's: CUTOFF, RESONANCE, ENV AMT, 2 POLE, KEYBOARD (its Half/Full lamps over it);
+     * under them ATTACK, DECAY, SUSTAIN, RELEASE, VELOCITY - five even columns across the section, the amplifier's in
+     * the same columns. TREEGONE's own TYPE and SVF MODE: in the title (a click: the next type; a right click: a menu) */
     {
-        button(1290, 62, [this] {
+        auto *ts = add<TitleSwitch>();
+        ts->value = [this] { return proc.value(P_F_TYPE); };
+        ts->name = [this] {
+            static const char *sh[3] = {"OTA 4-POLE", "LADDER 4-POLE", "SVF 2-POLE"};
+            int t = juce::jlimit(0, 2, proc.value(P_F_TYPE));
+            juce::String n = sh[t];
+            if (t == FT_SVF) {
+                int m = proc.value(P_SVF_MODE);
+                n << "  " << (m < 22 ? "LP" : m < 48 ? "LP/BP" : m < 80 ? "BP" : m < 106 ? "BP/HP" : "HP");
+            }
+            return n;
+        };
+        ts->next = [this] {
             proc.setValue(P_F_TYPE, (proc.value(P_F_TYPE) + 1) % NFILTERTYPE);
             touch(P_F_TYPE);
-        }, [] { return false; })->param = P(P_F_TYPE);
-        choiceLeds(1262, 84, 14, P_F_TYPE, NFILTERTYPE);
-        knob(1372, 98, P_CUTOFF, 66.0f);
-        knob(1438, 98, P_RESO);
-        knob(1504, 98, P_F_ENV_AMT);
-        knob(1290, 202, P_SVF_MODE, KS);
-        pbutton(1570, 106, P_POLE2);
-        button(1640, 106, [this] {
+        };
+        ts->menu = [this](juce::Rectangle<int> screen) {
+            juce::PopupMenu m;
+            m.addSectionHeader("FILTER TYPE");
+            for (int t = 0; t < NFILTERTYPE; t++)
+                m.addItem(1 + t, FILTERTYPE_NAME[t], true, proc.value(P_F_TYPE) == t);
+            m.addSectionHeader("SVF MODE");
+            const char *mn[5] = {"LP", "LP/BP", "BP", "BP/HP", "HP"};
+            const int mv[5] = {0, 32, 64, 96, 127};
+            int cur = proc.value(P_SVF_MODE);
+            for (int i = 0; i < 5; i++)
+                m.addItem(10 + i, mn[i], true, std::abs(cur - mv[i]) <= 16);
+            juce::Component::SafePointer<Panel> self(this);
+            m.showMenuAsync(juce::PopupMenu::Options().withTargetScreenArea(screen).withMinimumWidth(170), [self, mv](int r) {
+                if (!self || r <= 0) return;
+                if (r < 10) {
+                    self->proc.setValue(P_F_TYPE, r - 1);
+                    self->touch(P_F_TYPE);
+                } else {
+                    self->proc.setValue(P_SVF_MODE, mv[r - 10]);
+                    self->touch(P_SVF_MODE);
+                }
+            });
+        };
+        ts->setBounds(C0(1469, 39, 170, 32).toNearestInt());
+        const float col[5] = {1288, 1378, 1469, 1559, 1650};
+        knob(col[0], 100, P_CUTOFF);
+        knob(col[1], 100, P_RESO);
+        knob(col[2], 100, P_F_ENV_AMT);
+        pbutton(col[3], 98, P_POLE2);
+        button(col[4], 98, [this] {
             proc.setValue(P_F_KEY, (proc.value(P_F_KEY) + 1) % 3);
             touch(P_F_KEY);
         }, [this] { return proc.value(P_F_KEY) != 0; })->param = P(P_F_KEY);
@@ -1154,18 +1234,16 @@ void Panel::build()
             touch(P_F_KEY);
         }, true);
         kl->param = P(P_F_KEY);
-        kl->setBounds(atR(1625, 70, 30, 12).toNearestInt());
+        kl->setBounds(atR(col[4] - 26.0f, 58, 52, 12).toNearestInt());
         const int env[4] = {P_F_ATT, P_F_DEC, P_F_SUS, P_F_REL};
         for (int i = 0; i < 4; i++)
-            knob(1372.0f + 66.0f * (float)i, 200, env[i]);
-        pbutton(1640, 198, P_F_VEL);
-    }
-    /* AMPLIFIER */
-    {
-        const int env[4] = {P_A_ATT, P_A_DEC, P_A_SUS, P_A_REL};
+            knob(col[i], 190, env[i]);
+        pbutton(col[4], 188, P_F_VEL);
+        /* AMPLIFIER */
+        const int aenv[4] = {P_A_ATT, P_A_DEC, P_A_SUS, P_A_REL};
         for (int i = 0; i < 4; i++)
-            knob(1372.0f + 66.0f * (float)i, 338, env[i]);
-        pbutton(1640, 336, P_A_VEL);
+            knob(col[i], 342, aenv[i]);
+        pbutton(col[4], 340, P_A_VEL);
     }
     /* CLOCK: the tempo's display, DIVIDE, BPM, TAP */
     {
@@ -1522,28 +1600,22 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     }
     /* FILTER */
     {
-        /* (as the Trigon-6's: CUTOFF, RESONANCE, ENV AMT, 2 POLE, KEYBOARD over ATTACK, DECAY, SUSTAIN, RELEASE,
-         *  VELOCITY, the columns in line, the amplifier's too; TREEGONE's own TYPE and SVF MODE in a column on the left) */
-        legend(1290, 46, "TYPE", 9.5f);
-        const char *tn[3] = {"OTA", "LADDER", "SVF"};
-        for (int i = 0; i < 3; i++)
-            small(atR(1270.0f, 77.5f + 14.0f * (float)i, 60.0f, 13.0f), tn[i], Justification::centredLeft, 9.0f);
-        legend(1290, 240, "SVF MODE", 10.0f);
-        small(C(1290, 168, 60, 10), "LP    BP    HP", Justification::centred, 7.5f);
-        legend(1372, 142, "CUTOFF", 10.0f);
-        legend(1438, 142, "RESONANCE", 10.0f);
-        legend(1504, 142, "ENV AMT", 10.0f);
-        legend(1570, 124, "2 POLE", 9.5f);
-        small(atR(1625.0f, 82.0f, 15.0f, 10.0f), "Half", Justification::centred, 7.5f);
-        small(atR(1640.0f, 82.0f, 15.0f, 10.0f), "Full", Justification::centred, 7.5f);
-        legend(1640, 124, "KEYBOARD", 9.0f);
+        const float col[5] = {1288, 1378, 1469, 1559, 1650};
+        legend(col[0], 143, "CUTOFF", 10.0f);
+        legend(col[1], 143, "RESONANCE", 10.0f);
+        legend(col[2], 143, "ENV AMT", 10.0f);
+        small(C(col[2], 63, 20, 10), "0", Justification::centred, 8.5f);
+        legend(col[3], 122, "2 POLE", 10.0f);
+        small(atR(col[4] - 26.0f, 70.0f, 26.0f, 10.0f), "Half", Justification::centred, 7.5f);
+        small(atR(col[4], 70.0f, 26.0f, 10.0f), "Full", Justification::centred, 7.5f);
+        legend(col[4], 122, "KEYBOARD", 10.0f);
         const char *e[4] = {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"};
         for (int i = 0; i < 4; i++) {
-            legend(1372.0f + 66.0f * (float)i, 240, e[i], 10.0f);
-            legend(1372.0f + 66.0f * (float)i, 378, e[i], 10.0f);
+            legend(col[i], 232, e[i], 10.0f);
+            legend(col[i], 385, e[i], 10.0f);
         }
-        legend(1640, 216, "VELOCITY", 9.0f);
-        legend(1640, 354, "VELOCITY", 9.0f);
+        legend(col[4], 212, "VELOCITY", 10.0f);
+        legend(col[4], 364, "VELOCITY", 10.0f);
     }
     /* CLOCK, EFFECTS, ARPEGGIATOR */
     legend(1740, 185, "DIVIDE", 9.5f);

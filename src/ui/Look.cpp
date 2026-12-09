@@ -466,7 +466,7 @@ void drawSection(juce::Graphics &g, juce::Rectangle<float> r, const juce::String
     auto f = font(Face::title, 15.0f).withExtraKerningFactor(0.18f);
     const float rad = 6.0f;
     float tw = textWidth(f, title);
-    float gl = tabRight ? r.getRight() - 18.0f - tw - 8.0f : r.getX() + 14.0f, gr = gl + tw + 12.0f;
+    float gl = tabRight ? r.getRight() - 18.0f - tw - 8.0f : col::theme == 0 ? r.getCentreX() - tw * 0.5f - 6.0f : r.getX() + 14.0f, gr = gl + tw + 12.0f;   /* (graphite: the name in the middle, as the Trigon-6 has it) */
     auto name = Rectangle<float>(gl, r.getY() - 10.0f, gr - gl, 20.0f);
     if (title.isNotEmpty())   /* (the section zoom: its name is where a click shows the section large) */
         szoom::record(r, name);
