@@ -1012,7 +1012,26 @@ static juce::Rectangle<float> gridFrame(const juce::String &title, juce::Rectang
             return {q.fx0, q.fy0, q.fx1 - q.fx0, q.fy1 - q.fy0};
     return r;
 }
-static juce::Point<float> atFrame(float x, float y) { return squeeze(arrange(atWide(x, y))); }
+/* the bottom row (PLAY, OUTPUT, LOW SPLIT, the name) spread out over the whole width, everything with room: each
+ * control's place (as the strip had it) moved to its new one, what lies between in proportion */
+static juce::Point<float> airy(juce::Point<float> p)
+{
+    if (!USE_FIRST_LAYOUT || p.y < 625.0f)
+        return p;
+    static const float A[][2] = {
+        {0, 0}, {41, 41}, {64, 75}, {117, 131}, {170, 187}, {231, 244}, {306, 300}, {376, 356}, {441, 412}, {481, 446},     /* PLAY */
+        {494, 458}, {516, 506}, {589, 578}, {662, 650}, {735, 722}, {794, 794}, {842, 866}, {859, 913},                    /* OUTPUT */
+        {872, 925}, {900, 954}, {947, 1006}, {1005, 1074}, {1064, 1142}, {1123, 1204}, {1182, 1266}, {1239, 1324}, {1269, 1362}, /* LOW SPLIT */
+        {1480, 1494}, {1650, 1650}};                                                                                          /* the name */
+    const int n = (int)(sizeof A / sizeof A[0]);
+    for (int i = 1; i < n; i++)
+        if (p.x <= A[i][0]) {
+            float t = (p.x - A[i - 1][0]) / (A[i][0] - A[i - 1][0]);
+            return {A[i - 1][1] + t * (A[i][1] - A[i - 1][1]), p.y};
+        }
+    return p;
+}
+static juce::Point<float> atFrame(float x, float y) { return airy(squeeze(arrange(atWide(x, y)))); }
 static juce::Point<float> at(float x, float y) { return polish(atFrame(x, y)); }
 static juce::Point<float> atWide(float x, float y)
 {
