@@ -48,6 +48,7 @@ public:
     void choiceMenu(int p, juce::Rectangle<int> screen);
     void writeDialog();
     void loadSyx();
+    std::unique_ptr<juce::Component> hwLink;   /* HW LINK (swtd-hw): opened from GLOBALS, beside the .syx loading */
     void selectDigit(int d);
     void stepSource();
     void stepBank();

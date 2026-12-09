@@ -563,6 +563,10 @@ Panel::TreegonePanel(TreegoneProcessor &p) : proc(p)
     }
     setLookAndFeel(&look);
     build();
+    /* HW LINK: its window over the editor, opened from GLOBALS (the button itself is not shown) */
+    hwLink = proc.hw.makeButton("HW LINK");
+    addChildComponent(*hwLink);
+    hwLink->setBounds(0, 0, 90, 22);
     startTimerHz(30);
 }
 Panel::~TreegonePanel()
@@ -756,6 +760,7 @@ void Panel::globalsMenu(juce::Rectangle<int> screen)
     m.addSeparator();
     m.addItem(10, "Load Trigon-6 programs (.syx) ...");
     m.addItem(11, "Remove the loaded Trigon programs", !proc.imported.empty());
+    m.addItem(14, "Hardware link: your Trigon-6 ...");
     m.addItem(12, "Show the TREEGONE folder");
     m.addSeparator();
     m.addItem(13, "Panic (all sound off)");
@@ -779,6 +784,8 @@ void Panel::globalsMenu(juce::Rectangle<int> screen)
             setG("host_sync", glob("host_sync")->getValue() > 0.5f ? 0.0f : 1.0f);
         else if (r == 10)
             self->loadSyx();
+        else if (r == 14 && self->hwLink)
+            pr.hw.showPanel(*self->hwLink);
         else if (r == 11) {
             pr.clearImported();
             self->say("Trigon programs removed");

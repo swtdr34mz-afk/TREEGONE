@@ -4,6 +4,7 @@
 #include "PanelDialog.h"
 #include "PluginEditor.h"
 #include "Sysex.h"
+#include "BinaryData.h"
 
 using namespace tg;
 
@@ -46,6 +47,38 @@ TreegoneProcessor::TreegoneProcessor()
     live = FACTORY[0];
     applyProgram(FACTORY[0], true);
     setupRemote();
+    setupHardware();
+}
+
+/* the hardware link: the Trigon's description (swtd-hw/synths/, shared with 0MN1), its bytes to TREEGONE's sound and
+ * back (dsp/Sysex). The way out goes onto the bytes of a sound that came from the Trigon (GET or LOAD first): what
+ * TREEGONE does not know of it stays as it was */
+void TreegoneProcessor::setupHardware()
+{
+    juce::String err;
+    hw.setProfile(swtd::hw::Profile::fromJson(
+        juce::String::fromUTF8(BinaryData::sequentialtrigon6_json, BinaryData::sequentialtrigon6_jsonSize), err));
+    jassert(hw.profile() != nullptr);
+    hw.hooks.load = [this](const swtd::hw::Dump &d) {
+        tg::Program p;
+        if (tg::trigonFromRaw(d.raw, p)) {
+            applyProgram(p, true);
+            updateHostDisplay(ChangeDetails().withProgramChanged(true));
+        }
+    };
+    hw.hooks.current = [this](const swtd::hw::Dump *base, std::vector<uint8_t> &raw) {
+        if (base == nullptr || base->raw.size() < 1024)
+            return false;
+        tg::Program p = currentProgram();
+        std::vector<unsigned char> key((const unsigned char *)&p, (const unsigned char *)&p + sizeof p);
+        key.insert(key.end(), base->raw.begin(), base->raw.end());
+        if (key != hwCacheFor) {
+            hwCache = tg::trigonToRaw(p, base->raw);
+            hwCacheFor = std::move(key);
+        }
+        raw.assign(hwCache.begin(), hwCache.end());
+        return true;
+    };
 }
 
 /* the phone remote: filter, envelopes, effects, arp / seq / unison / glide, HOLD, PANIC and the programs (< >) */

@@ -11,6 +11,7 @@
 #include "Engine.h"
 #include "Presets.h"
 #include "SwtdRemote.h"
+#include "SwtdHw.h"
 
 class TreegoneProcessor : public juce::AudioProcessor
 {
@@ -136,9 +137,13 @@ private:
 public:
     /* the phone remote (swtd-remote/): the main controls from a phone on the Wi-Fi */
     swtd::remote::Remote remote{"TREEGONE", juce::Colour(0xffe0a03a), this};
+    /* the hardware link (swtd-hw/): a real Trigon-6's sounds into a library and back, FOLLOW turns its knobs */
+    swtd::hw::Session hw{"TREEGONE"};
 
 private:
     void setupRemote();
+    void setupHardware();
+    std::vector<unsigned char> hwCache, hwCacheFor;   /* (FOLLOW asks often: the last answer, for what it was for) */
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TreegoneProcessor)
 };
