@@ -1135,17 +1135,17 @@ void Panel::build()
     }
     /* FILTER: TYPE (TREEGONE's), CUTOFF, RESONANCE, ENV AMT, SVF MODE; 2 POLE, KEYBOARD; the envelope */
     {
-        button(1288, 78, [this] {
+        button(1290, 62, [this] {
             proc.setValue(P_F_TYPE, (proc.value(P_F_TYPE) + 1) % NFILTERTYPE);
             touch(P_F_TYPE);
         }, [] { return false; })->param = P(P_F_TYPE);
-        choiceLeds(1316, 64, 15, P_F_TYPE, NFILTERTYPE);
-        knob(1440, 92, P_CUTOFF, 66.0f);
-        knob(1520, 92, P_RESO);
-        knob(1595, 92, P_F_ENV_AMT);
-        knob(1290, 140, P_SVF_MODE, KS);
-        pbutton(1660, 58, P_POLE2);
-        button(1660, 134, [this] {
+        choiceLeds(1262, 84, 14, P_F_TYPE, NFILTERTYPE);
+        knob(1372, 98, P_CUTOFF, 66.0f);
+        knob(1438, 98, P_RESO);
+        knob(1504, 98, P_F_ENV_AMT);
+        knob(1290, 202, P_SVF_MODE, KS);
+        pbutton(1570, 106, P_POLE2);
+        button(1640, 106, [this] {
             proc.setValue(P_F_KEY, (proc.value(P_F_KEY) + 1) % 3);
             touch(P_F_KEY);
         }, [this] { return proc.value(P_F_KEY) != 0; })->param = P(P_F_KEY);
@@ -1154,18 +1154,18 @@ void Panel::build()
             touch(P_F_KEY);
         }, true);
         kl->param = P(P_F_KEY);
-        kl->setBounds(atR(1645, 108, 30, 12).toNearestInt());
+        kl->setBounds(atR(1625, 70, 30, 12).toNearestInt());
         const int env[4] = {P_F_ATT, P_F_DEC, P_F_SUS, P_F_REL};
         for (int i = 0; i < 4; i++)
-            knob(1365.0f + 75.0f * (float)i, 200, env[i]);
-        pbutton(1660, 196, P_F_VEL);
+            knob(1372.0f + 66.0f * (float)i, 200, env[i]);
+        pbutton(1640, 198, P_F_VEL);
     }
     /* AMPLIFIER */
     {
         const int env[4] = {P_A_ATT, P_A_DEC, P_A_SUS, P_A_REL};
         for (int i = 0; i < 4; i++)
-            knob(1365.0f + 75.0f * (float)i, 338, env[i]);
-        pbutton(1660, 334, P_A_VEL);
+            knob(1372.0f + 66.0f * (float)i, 338, env[i]);
+        pbutton(1640, 336, P_A_VEL);
     }
     /* CLOCK: the tempo's display, DIVIDE, BPM, TAP */
     {
@@ -1522,26 +1522,28 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     }
     /* FILTER */
     {
-        legend(1288, 50, "TYPE", 9.5f);
-        const char *tn[3] = {"LP1 OTA 4P", "LP2 LADDER 4P", "SVF OTA 2P"};
+        /* (as the Trigon-6's: CUTOFF, RESONANCE, ENV AMT, 2 POLE, KEYBOARD over ATTACK, DECAY, SUSTAIN, RELEASE,
+         *  VELOCITY, the columns in line, the amplifier's too; TREEGONE's own TYPE and SVF MODE in a column on the left) */
+        legend(1290, 46, "TYPE", 9.5f);
+        const char *tn[3] = {"OTA", "LADDER", "SVF"};
         for (int i = 0; i < 3; i++)
-            small(atR(1325.0f, 57.5f + 15.0f * (float)i, 95.0f, 13.0f), tn[i], Justification::centredLeft, 9.0f);
-        legend(1290, 176, "SVF MODE", 9.0f);
-        small(C(1290, 107, 60, 10), "LP    BP    HP", Justification::centred, 7.5f);
-        legend(1440, 136, "CUTOFF");
-        legend(1520, 136, "RESONANCE");
-        legend(1595, 136, "ENV AMT");
-        legend(1660, 75, "2 POLE", 9.5f);
-        small(atR(1638.0f, 94.0f, 15.0f, 10.0f), "Half", Justification::centred, 7.5f);
-        small(atR(1667.0f, 94.0f, 15.0f, 10.0f), "Full", Justification::centred, 7.5f);
-        legend(1660, 152, "KEYBOARD", 9.0f);
+            small(atR(1270.0f, 77.5f + 14.0f * (float)i, 60.0f, 13.0f), tn[i], Justification::centredLeft, 9.0f);
+        legend(1290, 240, "SVF MODE", 10.0f);
+        small(C(1290, 168, 60, 10), "LP    BP    HP", Justification::centred, 7.5f);
+        legend(1372, 142, "CUTOFF", 10.0f);
+        legend(1438, 142, "RESONANCE", 10.0f);
+        legend(1504, 142, "ENV AMT", 10.0f);
+        legend(1570, 124, "2 POLE", 9.5f);
+        small(atR(1625.0f, 82.0f, 15.0f, 10.0f), "Half", Justification::centred, 7.5f);
+        small(atR(1640.0f, 82.0f, 15.0f, 10.0f), "Full", Justification::centred, 7.5f);
+        legend(1640, 124, "KEYBOARD", 9.0f);
         const char *e[4] = {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"};
         for (int i = 0; i < 4; i++) {
-            legend(1365.0f + 75.0f * (float)i, 240, e[i]);
-            legend(1365.0f + 75.0f * (float)i, 378, e[i]);
+            legend(1372.0f + 66.0f * (float)i, 240, e[i], 10.0f);
+            legend(1372.0f + 66.0f * (float)i, 378, e[i], 10.0f);
         }
-        legend(1660, 214, "VELOCITY", 9.0f);
-        legend(1660, 352, "VELOCITY", 9.0f);
+        legend(1640, 216, "VELOCITY", 9.0f);
+        legend(1640, 354, "VELOCITY", 9.0f);
     }
     /* CLOCK, EFFECTS, ARPEGGIATOR */
     legend(1740, 185, "DIVIDE", 9.5f);
