@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.7.2
 - Tests: a third NaN test plays one instance the way a host does (prepared again at another sample rate while notes sound, any block size, parameters at their ends, MPE, bend, sustain, host clock). <!-- no-announce -->
 
 ## 1.7.1
