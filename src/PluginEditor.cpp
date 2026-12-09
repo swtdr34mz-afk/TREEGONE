@@ -15,6 +15,7 @@ namespace
 constexpr float KD = 60.0f;                      /* a knob's size */
 constexpr float KS = 50.0f;                      /* a small knob's */
 constexpr float BW = 30.0f, BH = 19.0f;          /* a button's */
+constexpr float BM = 7.0f;   /* round a button, inside its own component: room for its glow and shadow on the plate */
 constexpr float X0 = 30.0f;
                       /* the panel's left edge (the maple before it) */
 
@@ -172,11 +173,12 @@ public:
         /* its body is rendered with the panel; here only what changes: lit (red through its fine grid), pressed, under
          * the mouse */
         if (rvui::col::theme == 4)   /* (the skin: the whole button, bevelled, drawn each time) */
-            rvui::drawButton(g, getLocalBounds().toFloat().reduced(1.0f), lit, down, isMouseOver());
+            rvui::drawButton(g, capOf(getLocalBounds().toFloat()), lit, down, isMouseOver());
         else
             drawButtonLight(g, capOf(getLocalBounds().toFloat()), lit, down, isMouseOver());
     }
-    static juce::Rectangle<float> capOf(juce::Rectangle<float> r) { return r.reduced(1.0f); }
+    static juce::Rectangle<float> capOf(juce::Rectangle<float> r) { return r.reduced(BM + 1.0f); }
+    bool hitTest(int x, int y) override { return capOf(getLocalBounds().toFloat()).expanded(3.0f).contains((float)x, (float)y); }
     bool isLit() const { return lit; }
     void poll() override
     {
@@ -267,11 +269,25 @@ public:
     }
 
 private:
+    /* a margin round the LEDs, inside the component: room for their glow on the panel (fading out before its edge,
+     * no box); the places given are the LEDs' own, the component grows by it once */
+    static constexpr int LM = 9;
+    bool grown = false, growing = false;
+    void resized() override
+    {
+        if (grown || growing)
+            return;
+        grown = growing = true;
+        setBounds(getBounds().expanded(LM));
+        growing = false;
+    }
+    bool hitTest(int x, int y) override { return getLocalBounds().reduced(LM - 2).contains(x, y); }
     juce::Point<float> centre(int i) const
     {
+        const float w = (float)getWidth() - 2.0f * LM, h = (float)getHeight() - 2.0f * LM;
         if (horizontal)
-            return {((float)i + 0.5f) * (float)getWidth() / (float)n, (float)getHeight() * 0.5f};
-        return {6.0f, ((float)i + 0.5f) * (float)getHeight() / (float)n};
+            return {LM + ((float)i + 0.5f) * w / (float)n, LM + h * 0.5f};
+        return {LM + 6.0f, LM + ((float)i + 0.5f) * h / (float)n};
     }
     int n;
     std::function<float(int)> level;
@@ -281,6 +297,48 @@ private:
 public:
     /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it */
     swtd::Found tip() { swtd::Found f; f.param = param ? param() : nullptr; return f; }
+};
+
+/* ------------------------------------------------ FILTER's title: a click picks the filter type --- */
+/* (TREEGONE's three filters on a panel laid out as the Trigon-6's: the title itself is the switch, a lamp and the
+ *  type's name under it; a right click: the types and the SVF's mode in a menu) */
+class TitleSwitch : public juce::Component, public Panel::Live
+{
+public:
+    std::function<int()> value;
+    std::function<juce::String()> name;
+    std::function<void()> next;
+    std::function<void(juce::Rectangle<int>)> menu;
+    void paint(juce::Graphics &g) override
+    {
+        using namespace juce;
+        auto f = font(Face::title, 9.0f * 1.3f);
+        auto t = name();
+        float tw = textWidth(f, t), led = 9.0f, x = ((float)getWidth() - tw - led - 5.0f) * 0.5f, y = (float)getHeight() - 9.0f;
+        drawLed(g, {x + led * 0.5f, y}, 4.2f, 1.0f);
+        g.setColour(col::legend);
+        g.setFont(f);
+        g.drawText(t, Rectangle<float>(x + led + 5.0f, y - 8.0f, tw + 4.0f, 16.0f), Justification::centredLeft, false);
+    }
+    void poll() override
+    {
+        auto t = name();
+        if (t != shown) {
+            shown = t;
+            repaint();
+        }
+    }
+    void mouseDown(const juce::MouseEvent &e) override
+    {
+        if (e.mods.isPopupMenu()) {
+            if (menu) menu(getScreenBounds());
+        } else if (next)
+            next();
+        poll();
+    }
+    swtd::Found tip() { swtd::Found f; return f; }
+private:
+    juce::String shown;
 };
 
 /* ------------------------------------------------------------------- a seven-segment display --- */
@@ -349,10 +407,16 @@ public:
         Colour on = col::accent;   /* (TREEGONE's displays: its light) */
         auto line = [&](const String &s, Rectangle<float> a, float h, float alpha) {
             g.setFont(font(Face::mono, h));
-            g.setColour(on.withAlpha(0.25f * alpha));
-            for (auto o : {Point<float>(-0.8f, 0.0f), Point<float>(0.8f, 0.0f), Point<float>(0.0f, 0.8f)})
+            /* (analogue: the light blooms in the smoked glass round each dot, wide and faint, then closer) */
+            g.setColour(on.withAlpha(0.06f * alpha));
+            for (int k = 0; k < 8; k++) {
+                float an = (float)k * 0.785f;
+                g.drawText(s, a.translated(2.2f * std::cos(an), 2.2f * std::sin(an)), Justification::centredLeft, true);
+            }
+            g.setColour(on.withAlpha(0.22f * alpha));
+            for (auto o : {Point<float>(-0.8f, 0.0f), Point<float>(0.8f, 0.0f), Point<float>(0.0f, 0.8f), Point<float>(0.0f, -0.8f)})
                 g.drawText(s, a.translated(o.x, o.y), Justification::centredLeft, true);
-            g.setColour(on.interpolatedWith(Colours::white, 0.25f).withAlpha(alpha));
+            g.setColour(on.interpolatedWith(Colours::white, 0.45f).withAlpha(alpha));
             g.drawText(s, a, Justification::centredLeft, true);
         };
         line(top, in.removeFromTop(in.getHeight() * 0.5f), 17.0f, 1.0f);
@@ -361,8 +425,7 @@ public:
         g.setColour(Colour(0xff0b0303).withAlpha(0.45f));
         for (float y = r.getY() + 2.0f; y < r.getBottom(); y += 2.0f)
             g.drawHorizontalLine((int)y, r.getX() + 2.0f, r.getRight() - 2.0f);
-        g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.06f), r.getX(), r.getY(), Colours::transparentWhite, r.getX(), r.getCentreY(), false));
-        g.fillRoundedRectangle(r.reduced(1.0f), 2.0f);
+        drawGlass(g, r.reduced(1.0f), 2.0f);
     }
     void mouseDown(const juce::MouseEvent &e) override
     {
@@ -550,7 +613,7 @@ Panel::TreegonePanel(TreegoneProcessor &p) : proc(p)
     setOpaque(true);
     /* the graphics and the light as they were left (any instance) */
     rvart::setHQ(winsize::setting("TREEGONE", "hq", 1.0) > 0.5);
-    rvui::setTheme(juce::jlimit(0, 4, (int)winsize::setting("TREEGONE", "skin", 4.0)));   /* SKIN, as it was left */
+    rvui::setTheme(juce::jlimit(0, 4, (int)winsize::setting("TREEGONE", "skin", 0.0)));   /* SKIN, as it was left */
     {
         auto l = rvart::scene((int)winsize::setting("TREEGONE", "lightScene", 0.0));
         l.u = (float)winsize::setting("TREEGONE", "lampU", l.u);
@@ -875,6 +938,9 @@ void Panel::filesDropped(const juce::StringArray &files, int, int)
  * as the code gives it; under it CLOCK, EFFECTS, ARPEGGIATOR (given at x from 1702, moved down) and the
  * PROGRAMS (PG + x: given where they are); at the bottom the strip (given at y from 440). */
 constexpr float PG = 5000.0f;
+/* the Trigon-6's own arrangement (as released): the oscillators' band on top, the clock, effects, arpeggiator and
+ * programs under it, the playing strip at the bottom */
+constexpr bool USE_FIRST_LAYOUT = true;
 /* the layout as first drawn (1760 x 800), then its places drawn closer together (the panel 1650 x 750, the controls
  * and the legends the size they were): less empty space, so a window of the same width shows everything larger */
 static juce::Point<float> atWide(float x, float y);
@@ -889,6 +955,7 @@ static juce::Point<float> squeeze(juce::Point<float> p)   /* (a place on the wid
  * middle; LOW SPLIT, the playing controls and the output at the bottom) */
 static juce::Point<float> arrange(juce::Point<float> p)
 {
+    if (USE_FIRST_LAYOUT) return p;
     float dx = 0.0f, dy = 0.0f;
     if (p.y < 440.0f) {
         dy = 248.0f;
@@ -930,6 +997,7 @@ static const Polish POLISH[] = {
 };
 static juce::Point<float> polish(juce::Point<float> p)
 {
+    if (USE_FIRST_LAYOUT) return p;
     for (auto &q : POLISH)
         if (p.x >= q.x0 && p.x <= q.x1 && p.y >= q.y0 && p.y <= q.y1)
             return {p.x + q.dx, p.y + q.dy};
@@ -938,17 +1006,37 @@ static juce::Point<float> polish(juce::Point<float> p)
 /* a frame on the grid (its contents are moved by polish()) */
 static juce::Rectangle<float> gridFrame(const juce::String &title, juce::Rectangle<float> r)
 {
+    if (USE_FIRST_LAYOUT) return r;
     for (auto &q : POLISH)
         if (title == q.title)
             return {q.fx0, q.fy0, q.fx1 - q.fx0, q.fy1 - q.fy0};
     return r;
 }
-static juce::Point<float> atFrame(float x, float y) { return squeeze(arrange(atWide(x, y))); }
+/* the bottom row (PLAY, OUTPUT, LOW SPLIT, the name) spread out over the whole width, everything with room: each
+ * control's place (as the strip had it) moved to its new one, what lies between in proportion */
+static juce::Point<float> airy(juce::Point<float> p)
+{
+    if (!USE_FIRST_LAYOUT || p.y < 625.0f)
+        return p;
+    static const float A[][2] = {
+        {0, 0}, {41, 41}, {64, 75}, {117, 131}, {170, 187}, {231, 244}, {306, 300}, {376, 356}, {441, 412}, {481, 446},     /* PLAY */
+        {494, 458}, {516, 506}, {589, 578}, {662, 650}, {735, 722}, {794, 794}, {842, 866}, {859, 913},                    /* OUTPUT */
+        {872, 925}, {900, 954}, {947, 1006}, {1005, 1074}, {1064, 1142}, {1123, 1204}, {1182, 1266}, {1239, 1324}, {1269, 1362}, /* LOW SPLIT */
+        {1480, 1494}, {1650, 1650}};                                                                                          /* the name */
+    const int n = (int)(sizeof A / sizeof A[0]);
+    for (int i = 1; i < n; i++)
+        if (p.x <= A[i][0]) {
+            float t = (p.x - A[i - 1][0]) / (A[i][0] - A[i - 1][0]);
+            return {A[i - 1][1] + t * (A[i][1] - A[i - 1][1]), p.y};
+        }
+    return p;
+}
+static juce::Point<float> atFrame(float x, float y) { return airy(squeeze(arrange(atWide(x, y)))); }
 static juce::Point<float> at(float x, float y) { return polish(atFrame(x, y)); }
 static juce::Point<float> atWide(float x, float y)
 {
-    if (x >= PG)
-        return {X0 + x - PG, y};
+    if (x >= PG)   /* (LOW SPLIT, at the bottom: moved left, the bottom row's three frames evenly spaced) */
+        return {X0 + x - PG - (y >= 670.0f ? 78.0f : 0.0f), y};
     if (y < 440.0f) {
         if (x < 1702.0f)
             return {X0 + x, y};
@@ -958,9 +1046,10 @@ static juce::Point<float> atWide(float x, float y)
         return {X0 + x, y + 182.0f};
     if (x >= 1960.0f)
         return {X0 + x - 465.0f, y + 182.0f};
-    return {X0 + x - 965.0f, y + 182.0f};
+    return {X0 + x - 965.0f - (x >= 1540.0f ? 84.0f : 0.0f), y + 182.0f};   /* (OUTPUT: next to PLAY) */
 }
 static juce::Rectangle<float> atR(float x, float y, float w, float h) { return {at(x, y).x, at(x, y).y, w, h}; }
+static juce::Rectangle<float> C0(float x, float y, float w, float h) { return juce::Rectangle<float>(w, h).withCentre(at(x, y)); }
 /* a place in the bottom strip's left part, past its x 500 too (LIGHT and GRAPHICS HQ, right of UNISON) */
 static juce::Point<float> atStrip(float x, float y) { return squeeze({X0 + x, y + 182.0f}); }
 
@@ -979,7 +1068,7 @@ void Panel::build()
     };
     auto button = [&](float x, float y, std::function<void()> press, std::function<bool()> on) {
         auto *b = add<Btn>(std::move(press), std::move(on));
-        place(b, x, y, BW, BH);
+        place(b, x, y, BW + 2.0f * BM, BH + 2.0f * BM);
         return b;
     };
     auto toggle = [this](int p) {
@@ -1016,10 +1105,10 @@ void Panel::build()
     {
         /* SKIN, LIGHT and GRAPHICS HQ: the PROGRAMS row, right of PHONE (LIGHT and HQ only on the panels of 1.5) */
         auto *sk = add<Btn>([this] { skinMenu(); }, [] { return false; });
-        sk->setBounds(juce::Rectangle<float>(BW, BH).withCentre(at(PG + 1532, 612)).toNearestInt());
+        sk->setBounds(juce::Rectangle<float>(BW + 2.0f * BM, BH + 2.0f * BM).withCentre(at(PG + 1531, 612)).toNearestInt());
         sk->label = "SKIN";
         auto *lb = add<Btn>([this] { openLight(); }, [] { return false; });
-        lb->setBounds(juce::Rectangle<float>(BW, BH).withCentre(at(PG + 1590, 612)).toNearestInt());
+        lb->setBounds(juce::Rectangle<float>(BW + 2.0f * BM, BH + 2.0f * BM).withCentre(at(PG + 1595, 612)).toNearestInt());
         lightButton = lb;
         lb->label = "LIGHT";
         auto *gb = add<Btn>([this] {
@@ -1029,7 +1118,7 @@ void Panel::build()
             rvart::releaseRendered();
             redrawPanel();
         }, [] { return rvart::isHQ(); });
-        gb->setBounds(juce::Rectangle<float>(BW, BH).withCentre(at(PG + 1648, 612)).toNearestInt());
+        gb->setBounds(juce::Rectangle<float>(BW + 2.0f * BM, BH + 2.0f * BM).withCentre(at(PG + 1659, 612)).toNearestInt());
         gb->label = "HQ";
         hqButton = gb;
         if (col::theme == 4) {   /* (the skin draws its knobs and buttons itself: no lamp scenes, no rendering quality to choose) */
@@ -1106,19 +1195,56 @@ void Panel::build()
         knob(1180, ry[1] + 4, P_NOISE);
         pbutton(1180, ry[2], P_O3_KEY);
     }
-    /* FILTER: TYPE (TREEGONE's), CUTOFF, RESONANCE, ENV AMT, SVF MODE; 2 POLE, KEYBOARD; the envelope */
+    /* FILTER, exactly as the Trigon-6's: CUTOFF, RESONANCE, ENV AMT, 2 POLE, KEYBOARD (its Half/Full lamps over it);
+     * under them ATTACK, DECAY, SUSTAIN, RELEASE, VELOCITY - five even columns across the section, the amplifier's in
+     * the same columns. TREEGONE's own TYPE and SVF MODE: in the title (a click: the next type; a right click: a menu) */
     {
-        button(1288, 78, [this] {
+        auto *ts = add<TitleSwitch>();
+        ts->value = [this] { return proc.value(P_F_TYPE); };
+        ts->name = [this] {
+            static const char *sh[3] = {"OTA 4-POLE", "LADDER 4-POLE", "SVF 2-POLE"};
+            int t = juce::jlimit(0, 2, proc.value(P_F_TYPE));
+            juce::String n = sh[t];
+            if (t == FT_SVF) {
+                int m = proc.value(P_SVF_MODE);
+                n << "  " << (m < 22 ? "LP" : m < 48 ? "LP/BP" : m < 80 ? "BP" : m < 106 ? "BP/HP" : "HP");
+            }
+            return n;
+        };
+        ts->next = [this] {
             proc.setValue(P_F_TYPE, (proc.value(P_F_TYPE) + 1) % NFILTERTYPE);
             touch(P_F_TYPE);
-        }, [] { return false; })->param = P(P_F_TYPE);
-        choiceLeds(1316, 64, 15, P_F_TYPE, NFILTERTYPE);
-        knob(1440, 92, P_CUTOFF, 66.0f);
-        knob(1520, 92, P_RESO);
-        knob(1595, 92, P_F_ENV_AMT);
-        knob(1290, 140, P_SVF_MODE, KS);
-        pbutton(1660, 58, P_POLE2);
-        button(1660, 128, [this] {
+        };
+        ts->menu = [this](juce::Rectangle<int> screen) {
+            juce::PopupMenu m;
+            m.addSectionHeader("FILTER TYPE");
+            for (int t = 0; t < NFILTERTYPE; t++)
+                m.addItem(1 + t, FILTERTYPE_NAME[t], true, proc.value(P_F_TYPE) == t);
+            m.addSectionHeader("SVF MODE");
+            const char *mn[5] = {"LP", "LP/BP", "BP", "BP/HP", "HP"};
+            const int mv[5] = {0, 32, 64, 96, 127};
+            int cur = proc.value(P_SVF_MODE);
+            for (int i = 0; i < 5; i++)
+                m.addItem(10 + i, mn[i], true, std::abs(cur - mv[i]) <= 16);
+            juce::Component::SafePointer<Panel> self(this);
+            m.showMenuAsync(juce::PopupMenu::Options().withTargetScreenArea(screen).withMinimumWidth(170), [self, mv](int r) {
+                if (!self || r <= 0) return;
+                if (r < 10) {
+                    self->proc.setValue(P_F_TYPE, r - 1);
+                    self->touch(P_F_TYPE);
+                } else {
+                    self->proc.setValue(P_SVF_MODE, mv[r - 10]);
+                    self->touch(P_SVF_MODE);
+                }
+            });
+        };
+        ts->setBounds(C0(1469, 39, 170, 32).toNearestInt());
+        const float col[5] = {1288, 1378, 1469, 1559, 1650};
+        knob(col[0], 100, P_CUTOFF);
+        knob(col[1], 100, P_RESO);
+        knob(col[2], 100, P_F_ENV_AMT);
+        pbutton(col[3], 98, P_POLE2);
+        button(col[4], 98, [this] {
             proc.setValue(P_F_KEY, (proc.value(P_F_KEY) + 1) % 3);
             touch(P_F_KEY);
         }, [this] { return proc.value(P_F_KEY) != 0; })->param = P(P_F_KEY);
@@ -1127,18 +1253,16 @@ void Panel::build()
             touch(P_F_KEY);
         }, true);
         kl->param = P(P_F_KEY);
-        kl->setBounds(atR(1645, 108, 30, 12).toNearestInt());
+        kl->setBounds(atR(col[4] - 26.0f, 58, 52, 12).toNearestInt());
         const int env[4] = {P_F_ATT, P_F_DEC, P_F_SUS, P_F_REL};
         for (int i = 0; i < 4; i++)
-            knob(1365.0f + 75.0f * (float)i, 200, env[i]);
-        pbutton(1660, 196, P_F_VEL);
-    }
-    /* AMPLIFIER */
-    {
-        const int env[4] = {P_A_ATT, P_A_DEC, P_A_SUS, P_A_REL};
+            knob(col[i], 190, env[i]);
+        pbutton(col[4], 188, P_F_VEL);
+        /* AMPLIFIER */
+        const int aenv[4] = {P_A_ATT, P_A_DEC, P_A_SUS, P_A_REL};
         for (int i = 0; i < 4; i++)
-            knob(1365.0f + 75.0f * (float)i, 338, env[i]);
-        pbutton(1660, 334, P_A_VEL);
+            knob(col[i], 342, aenv[i]);
+        pbutton(col[4], 340, P_A_VEL);
     }
     /* CLOCK: the tempo's display, DIVIDE, BPM, TAP */
     {
@@ -1208,11 +1332,12 @@ void Panel::build()
     }
     /* ARPEGGIATOR */
     {
-        pbutton(1738.5f, 330, P_ARP_ON);
-        knob(1800, 340, P_ARP_OCT, KS);
-        choiceLeds(1835, 322, 14, P_ARP_OCT, 3);
-        knob(1885, 340, P_ARP_MODE, KS);
-        choiceLeds(1920, 312, 13, P_ARP_MODE, NARPMODE);
+        /* (room to breathe: ON/OFF and the two knobs in a row, the modes as a row of lights under them) */
+        pbutton(1748, 330, P_ARP_ON);
+        knob(1838, 325, P_ARP_OCT, KS);
+        choiceLeds(1876, 311, 14, P_ARP_OCT, 3);
+        knob(1945, 325, P_ARP_MODE, KS);
+        choiceLeds(1719, 414, 52, P_ARP_MODE, NARPMODE, true);
     }
 
     /* the strip: TRANSPOSE, HOLD, GLIDE RATE, GLIDE, UNISON */
@@ -1255,11 +1380,11 @@ void Panel::build()
      * rows, SOURCE with its three LEDs; WRITE, GLOBALS, LOAD SYX */
     {
         auto *nl = add<NameLine>(*this);
-        nl->setBounds(atR(PG + 852, 460, 374, 52).toNearestInt());
+        nl->setBounds(atR(PG + 860, 462, 340, 50).toNearestInt());
         nl->onClick = [this, nl](const juce::MouseEvent &) { programMenu(nl->getScreenBounds()); };
-        auto *bank = button(PG + 900, 590, [this] { stepBank(); }, [] { return false; });
-        bank->setSize(36, 30);
-        bank->setCentrePosition(at(PG + 900, 590).toInt());
+        auto *bank = button(PG + 888, 612, [this] { stepBank(); }, [] { return false; });
+        bank->setSize(36 + (int)(2.0f * BM), 30 + (int)(2.0f * BM));
+        bank->setCentrePosition(at(PG + 888, 612).toInt());
         auto *s = add<Seg>(3, [this] {
             if (showingValue() && shownParam >= 0) {
                 char t[8];
@@ -1268,7 +1393,7 @@ void Panel::build()
             }
             return juce::String(proc.numberInSource(proc.getCurrentProgram()) % 1000).paddedLeft('0', 3);
         });
-        place(s, PG + 1052, 586, 112, 50);
+        place(s, PG + 1030, 607, 112, 50);
         s->onClick = [this, s](const juce::MouseEvent &) { programMenu(s->getScreenBounds()); };
         s->onWheel = [this](int d) {
             int n = proc.programCount();
@@ -1283,22 +1408,22 @@ void Panel::build()
                 shownGlobal = nullptr;
             };
         };
-        button(PG + 1010, 537, step(-1), [] { return false; });
-        button(PG + 1094, 537, step(1), [] { return false; });
-        auto *tens = button(PG + 1204, 590, [this] { stepTens(); }, [] { return false; });
-        tens->setSize(36, 30);
-        tens->setCentrePosition(at(PG + 1204, 590).toInt());
+        button(PG + 990, 540, step(-1), [] { return false; });
+        button(PG + 1070, 540, step(1), [] { return false; });
+        auto *tens = button(PG + 1172, 612, [this] { stepTens(); }, [] { return false; });
+        tens->setSize(36 + (int)(2.0f * BM), 30 + (int)(2.0f * BM));
+        tens->setCentrePosition(at(PG + 1172, 612).toInt());
         for (int d = 0; d < 10; d++)
-            button(PG + 1300.0f + 58.0f * (float)(d % 5), 478.0f + 56.0f * (float)(d / 5), [this, d] { selectDigit(d); },
+            button(PG + 1275.0f + 64.0f * (float)(d % 5), 478.0f + 56.0f * (float)(d / 5), [this, d] { selectDigit(d); },
                    [this, d] { return proc.numberInSource(proc.getCurrentProgram()) % 10 == d; });
-        button(PG + 1300, 612, [this] { writeDialog(); }, [] { return false; });
+        button(PG + 1275, 612, [this] { writeDialog(); }, [] { return false; });
         /* PHONE: the phone remote's QR code (lit while the remote is on) */
-        button(PG + 1474, 612, [this] { proc.remote.showPanel(*this, juce::Rectangle<int>(44, 26).withCentre(at(PG + 1474, 612).toInt())); },
+        button(PG + 1467, 612, [this] { proc.remote.showPanel(*this, juce::Rectangle<int>(44, 26).withCentre(at(PG + 1467, 612).toInt())); },
                [this] { return proc.remote.isEnabled(); });
-        auto *gb = button(PG + 1358, 612, [] {}, [] { return false; });
+        auto *gb = button(PG + 1339, 612, [] {}, [] { return false; });
         gb->setComponentID("globals");
-        button(PG + 1416, 612, [this] { loadSyx(); }, [] { return false; });
-        button(PG + 1600, 478, [this] { stepSource(); }, [] { return false; });
+        button(PG + 1403, 612, [this] { loadSyx(); }, [] { return false; });
+        button(PG + 1612, 478, [this] { stepSource(); }, [] { return false; });
         add<Leds>(3, [this](int i) { return proc.sourceOf(proc.getCurrentProgram()) == i ? 1.0f : 0.0f; }, [this](int i) {
             int a = proc.firstOf(i);
             if (a >= 0)
@@ -1359,8 +1484,12 @@ void Panel::build()
 void Panel::paintBackground(juce::Graphics &g, float sc)
 {
     using namespace juce;
-    const float wood = 0.0f;   /* (TREEGONE's own chassis: no wooden cheeks) */
-    auto face = Rectangle<float>(0.0f, 0.0f, (float)W, (float)H);
+    const float wood = col::theme == 0 ? 24.0f : 0.0f;   /* (graphite: the Trigon-6's maple cheeks; the other looks none) */
+    auto face = Rectangle<float>(wood, 0.0f, (float)W - 2.0f * wood, (float)H);
+    if (wood > 0.0f) {
+        drawMaple(g, {0.0f, 0.0f, wood, (float)H}, 11);
+        drawMaple(g, {(float)W - wood, 0.0f, wood, (float)H}, 29);
+    }
     drawPanelFace(g, face, sc);
     auto R = [](float x0, float y0, float x1, float y1) { return juce::Rectangle<float>(atFrame(x0, y0), atFrame(x1, y1)); };
     auto C = [](float x, float y, float w, float h) { return Rectangle<float>(w, h).withCentre(at(x, y)); };
@@ -1490,26 +1619,22 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     }
     /* FILTER */
     {
-        legend(1288, 50, "TYPE", 9.5f);
-        const char *tn[3] = {"LP1 OTA 4P", "LP2 LADDER 4P", "SVF OTA 2P"};
-        for (int i = 0; i < 3; i++)
-            small(atR(1325.0f, 57.5f + 15.0f * (float)i, 95.0f, 13.0f), tn[i], Justification::centredLeft, 9.0f);
-        legend(1290, 176, "SVF MODE", 9.0f);
-        small(C(1290, 107, 60, 10), "LP    BP    HP", Justification::centred, 7.5f);
-        legend(1440, 136, "CUTOFF");
-        legend(1520, 136, "RESONANCE");
-        legend(1595, 136, "ENV AMT");
-        legend(1660, 75, "2 POLE", 9.5f);
-        small(atR(1638.0f, 94.0f, 15.0f, 10.0f), "Half", Justification::centred, 7.5f);
-        small(atR(1667.0f, 94.0f, 15.0f, 10.0f), "Full", Justification::centred, 7.5f);
-        legend(1660, 146, "KEYBOARD", 9.0f);
+        const float col[5] = {1288, 1378, 1469, 1559, 1650};
+        legend(col[0], 143, "CUTOFF", 10.0f);
+        legend(col[1], 143, "RESONANCE", 10.0f);
+        legend(col[2], 143, "ENV AMT", 10.0f);
+        small(C(col[2], 63, 20, 10), "0", Justification::centred, 8.5f);
+        legend(col[3], 122, "2 POLE", 10.0f);
+        small(atR(col[4] - 26.0f, 70.0f, 26.0f, 10.0f), "Half", Justification::centred, 7.5f);
+        small(atR(col[4], 70.0f, 26.0f, 10.0f), "Full", Justification::centred, 7.5f);
+        legend(col[4], 122, "KEYBOARD", 10.0f);
         const char *e[4] = {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"};
         for (int i = 0; i < 4; i++) {
-            legend(1365.0f + 75.0f * (float)i, 240, e[i]);
-            legend(1365.0f + 75.0f * (float)i, 378, e[i]);
+            legend(col[i], 232, e[i], 10.0f);
+            legend(col[i], 385, e[i], 10.0f);
         }
-        legend(1660, 214, "VELOCITY", 9.0f);
-        legend(1660, 352, "VELOCITY", 9.0f);
+        legend(col[4], 212, "VELOCITY", 10.0f);
+        legend(col[4], 364, "VELOCITY", 10.0f);
     }
     /* CLOCK, EFFECTS, ARPEGGIATOR */
     legend(1740, 185, "DIVIDE", 9.5f);
@@ -1527,13 +1652,13 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     small(C(1948, 150, 140, 11), "EFFECT PARAMETERS", Justification::centred, 8.5f);
     legend(2075, 203.6f, "SYNC", 9.0f);
     legend(2159, 218, "DRY <> WET", 9.0f);
-    legend(1738.5f, 348, "ON/OFF", 9.0f);
-    legend(1800, 375, "OCTAVES", 9.0f);
+    legend(1748, 348, "ON/OFF", 9.0f);
+    legend(1838, 360, "OCTAVES", 9.0f);
     for (int i = 0; i < 3; i++)
-        small(atR(1843.0f, 315.0f + 14.0f * (float)i, 14.0f, 13.0f), String(i + 1), Justification::centredLeft, 9.0f);
-    legend(1885, 375, "MODE", 9.0f);
+        small(atR(1884.0f, 304.0f + 14.0f * (float)i, 14.0f, 13.0f), String(i + 1), Justification::centredLeft, 9.0f);
+    legend(1945, 360, "MODE", 9.0f);
     for (int i = 0; i < NARPMODE; i++)
-        small(atR(1928.0f, 305.5f + 13.0f * (float)i, 60.0f, 13.0f), ARPMODE_NAME[i], Justification::centredLeft, 8.5f);
+        small(C(1745.0f + 52.0f * (float)i, 431.0f, 52.0f, 13.0f), ARPMODE_NAME[i], Justification::centred, 8.5f);
     /* the strip */
     g.setColour(col::frame.withAlpha(0.9f));
     /* (no line over the strip: the bottom row has its own frames) */
@@ -1560,24 +1685,24 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     legend(PG + 1370, 760, "+1 VOICE", 9.0f);
     /* the program block */
     drawSection(g, gridFrame("PROGRAMS", R(PG + 838, 440, PG + 1695, 660)), "PROGRAMS");
-    legend(PG + 900, 566, "BANK", 9.0f);
-    legend(PG + 900, 615, "SELECT", 9.0f);
-    legend(PG + 1052, 621, "BANK  PROGRAM", 9.0f);
-    legend(PG + 962, 537, "PREV", 9.0f);
-    legend(PG + 1142, 537, "NEXT", 9.0f);
-    legend(PG + 1204, 566, "TENS", 9.0f);
-    legend(PG + 1204, 615, "SELECT", 9.0f);
+    legend(PG + 888, 590, "BANK", 9.0f);
+    legend(PG + 888, 632, "SELECT", 9.0f);
+    legend(PG + 1030, 643, "BANK  PROGRAM", 9.0f);
+    legend(PG + 944, 540, "PREV", 9.0f);
+    legend(PG + 1116, 540, "NEXT", 9.0f);
+    legend(PG + 1172, 590, "TENS", 9.0f);
+    legend(PG + 1172, 632, "SELECT", 9.0f);
     for (int d = 0; d < 10; d++)
-        legend(PG + 1300.0f + 58.0f * (float)(d % 5), 500.0f + 56.0f * (float)(d / 5), String(d), 11.0f);
-    legend(PG + 1300, 630, "WRITE", 9.0f);
-    legend(PG + 1358, 630, "GLOBALS", 9.0f);
-    legend(PG + 1416, 630, "LOAD SYX", 9.0f);
-    legend(PG + 1474, 630, "PHONE", 9.0f);
-    legend(PG + 1600, 496, "SOURCE", 9.0f);
+        legend(PG + 1275.0f + 64.0f * (float)(d % 5), 500.0f + 56.0f * (float)(d / 5), String(d), 11.0f);
+    legend(PG + 1275, 630, "WRITE", 9.0f);
+    legend(PG + 1339, 630, "GLOBALS", 9.0f);
+    legend(PG + 1403, 630, "LOAD SYX", 9.0f);
+    legend(PG + 1467, 630, "PHONE", 9.0f);
+    legend(PG + 1612, 496, "SOURCE", 9.0f);
     {
         const char *sn[3] = {"TREEGONE", "TRIGON .SYX", "USER"};
         for (int i = 0; i < 3; i++)
-            small(atR(PG + 1604.0f, 516.0f + 15.0f * (float)i, 85.0f, 15.0f), sn[i], Justification::centredLeft, 8.5f);
+            small(atR(PG + 1602.0f, 516.0f + 15.0f * (float)i, 85.0f, 15.0f), sn[i], Justification::centredLeft, 8.5f);
     }
     legend(1568.9f, 590, "DISTORTION", 9.0f);
     legend(1646.9f, 590, "VINTAGE", 9.0f);
@@ -1586,10 +1711,10 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     legend(1866.0f, 583, "P WHL\nRANGE", 8.5f, 54.0f);
     legend(1917.3f, 583, "KEY\nMODE", 8.5f, 54.0f);
     /* SKIN (always), LIGHT and HQ (the panels of 1.5): the PROGRAMS row, right of PHONE */
-    legend(PG + 1532, 630, "SKIN", 9.0f);
+    legend(PG + 1531, 630, "SKIN", 9.0f);
     if (col::theme != 4) {
-        legend(PG + 1590, 630, "LIGHT", 9.0f);
-        legend(PG + 1648, 630, "HQ", 9.0f);
+        legend(PG + 1595, 630, "LIGHT", 9.0f);
+        legend(PG + 1659, 630, "HQ", 9.0f);
     }
     /* the name: TREEGONE's own lettering, wide-set, an amber rule under it; the tag beside it */
     {
@@ -1630,12 +1755,113 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
             g.fillPath(p, AffineTransform::translation(2.5f, 2.5f));
             g.setGradientFill(chrome);
             g.fillPath(p);
+        } else if (col::theme == 0) {
+            /* a sticker: a dark grey vinyl label with the name and the line under it printed in white, stuck on a
+             * hair askew; its cut edge catching the lamp, its thin shadow on the coat, a soft sheen across its satin
+             * face, one corner lifting a little, dust caught along its edges */
+            auto pb = p.getBounds();
+            auto st = Rectangle<float>(pb.getX() - 16.0f, pb.getY() - 11.0f, pb.getWidth() + 32.0f, squeeze({0.0f, 737.0f}).y + 15.0f - (pb.getY() - 11.0f));
+            Graphics::ScopedSaveState ss(g);
+            g.addTransform(AffineTransform::rotation(-0.009f, st.getCentreX(), st.getCentreY()));
+            const float rad = 3.0f;
+            Path body;
+            body.addRoundedRectangle(st, rad);
+            for (int i = 3; i >= 1; i--) {   /* (its thin shadow: a vinyl sheet is thin) */
+                g.setColour(Colours::black.withAlpha(0.16f * (float)(4 - i) / 3.0f));
+                g.fillRoundedRectangle(st.translated(0.35f * (float)i, 0.45f * (float)i), rad);
+            }
+            ColourGradient vg(Colour(0xff2a2b2f), st.getX(), st.getY(), Colour(0xff1c1d20), st.getRight(), st.getBottom(), false);
+            g.setGradientFill(vg);
+            g.fillPath(body);
+            {
+                Graphics::ScopedSaveState s2(g);
+                g.reduceClipRegion(body);
+                Random rnd(808);   /* (the vinyl's fine satin grain) */
+                for (int i = 0; i < (int)(st.getWidth() * st.getHeight() * 0.25f); i++) {
+                    g.setColour(rnd.nextBool() ? Colours::white.withAlpha(0.025f) : Colours::black.withAlpha(0.05f));
+                    g.fillRect(st.getX() + rnd.nextFloat() * st.getWidth(), st.getY() + rnd.nextFloat() * st.getHeight(), 0.7f, 0.7f);
+                }
+                /* the lamp's soft sheen across the satin face, from the upper left */
+                auto c = Point<float>(st.getX() + st.getWidth() * 0.25f, st.getY());
+                g.addTransform(AffineTransform::scale(1.0f, 0.35f, c.x, c.y));
+                g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.07f), c.x, c.y, Colours::transparentWhite, c.x + st.getWidth() * 0.6f, c.y, true));
+                g.fillEllipse(Rectangle<float>(st.getWidth() * 1.2f, st.getWidth() * 1.2f).withCentre(c));
+            }
+            /* the cut edge: lit along the top and the left, dark along the bottom and the right */
+            g.setColour(Colours::white.withAlpha(0.20f));
+            g.drawLine(st.getX() + rad, st.getY() + 0.5f, st.getRight() - rad, st.getY() + 0.5f, 0.8f);
+            g.drawLine(st.getX() + 0.5f, st.getY() + rad, st.getX() + 0.5f, st.getBottom() - rad, 0.6f);
+            g.setColour(Colours::black.withAlpha(0.55f));
+            g.drawRoundedRectangle(st, rad, 0.7f);
+            {   /* the lower right corner lifting: its underside's shadow, its curled edge catching the light */
+                auto k = Point<float>(st.getRight(), st.getBottom());
+                Path lift;
+                lift.startNewSubPath(k.x - 9.0f, k.y);
+                lift.quadraticTo(k.x - 2.0f, k.y - 1.0f, k.x, k.y - 8.0f);
+                lift.lineTo(k.x, k.y);
+                lift.closeSubPath();
+                g.setColour(Colour(0xff0d0d0f));
+                g.fillPath(lift);
+                g.setColour(Colours::black.withAlpha(0.45f));
+                g.fillPath(lift, AffineTransform::translation(1.2f, 1.4f));
+                Path curl;
+                curl.startNewSubPath(k.x - 9.5f, k.y - 0.5f);
+                curl.quadraticTo(k.x - 2.5f, k.y - 1.6f, k.x - 0.5f, k.y - 8.5f);
+                g.setColour(Colours::white.withAlpha(0.30f));
+                g.strokePath(curl, PathStrokeType(0.9f));
+            }
+            Random dr(4141);   /* (dust caught along the edges) */
+            for (int i = 0; i < 18; i++) {
+                float t = dr.nextFloat();
+                int side = dr.nextInt(4);
+                Point<float> q = side == 0 ? Point<float>(st.getX() + t * st.getWidth(), st.getY()) : side == 1 ? Point<float>(st.getX() + t * st.getWidth(), st.getBottom())
+                               : side == 2 ? Point<float>(st.getX(), st.getY() + t * st.getHeight()) : Point<float>(st.getRight(), st.getY() + t * st.getHeight());
+                float sz = 0.5f + dr.nextFloat() * 0.9f;
+                g.setColour(Colour(0xffd8d4c8).withAlpha(0.15f + 0.25f * dr.nextFloat()));
+                g.fillEllipse(q.x - sz * 0.5f + (dr.nextFloat() - 0.5f) * 1.5f, q.y - sz * 0.5f + (dr.nextFloat() - 0.5f) * 1.5f, sz, sz);
+            }
+            /* the print: an old off-white, not even - patchy where the ink went on thin, rubbed back by years of
+             * fingers (most at the letters' feet), fine scratches through it, pin-holes where it has flaked */
+            g.setColour(Colour(0xffd6d1c4));
+            g.fillPath(p);
+            {
+                Graphics::ScopedSaveState s3(g);
+                g.reduceClipRegion(p);
+                Random wr(77);
+                for (int i = 0; i < 70; i++) {   /* (blotches: thinner and thicker ink) */
+                    float x = pb.getX() + wr.nextFloat() * pb.getWidth(), y = pb.getY() + wr.nextFloat() * pb.getHeight(), rr = 1.5f + wr.nextFloat() * 5.0f;
+                    bool thin = wr.nextFloat() < 0.65f;
+                    Colour cc = thin ? Colour(0xff2a2b2f) : Colour(0xfff4f1e8);
+                    float al = thin ? 0.10f + 0.22f * wr.nextFloat() : 0.10f + 0.18f * wr.nextFloat();
+                    g.setGradientFill(ColourGradient(cc.withAlpha(al), x, y, cc.withAlpha(0.0f), x + rr, y, true));
+                    g.fillEllipse(x - rr, y - rr * 0.8f, rr * 2.0f, rr * 1.6f);
+                }
+                /* rubbed at the feet of the letters, where the hand comes past */
+                g.setGradientFill(ColourGradient(Colours::transparentBlack, 0.0f, pb.getY() + pb.getHeight() * 0.5f, Colour(0xff2a2b2f).withAlpha(0.35f), 0.0f, pb.getBottom(), false));
+                g.fillRect(pb);
+                for (int i = 0; i < 14; i++) {   /* (fine scratches through the ink) */
+                    float x = pb.getX() + wr.nextFloat() * pb.getWidth(), y = pb.getY() + wr.nextFloat() * pb.getHeight();
+                    float len = 4.0f + wr.nextFloat() * 18.0f, ang = -0.4f + wr.nextFloat() * 0.8f;
+                    g.setColour(Colour(0xff2a2b2f).withAlpha(0.35f + 0.35f * wr.nextFloat()));
+                    g.drawLine(x, y, x + len * std::cos(ang), y + len * std::sin(ang), 0.5f + wr.nextFloat() * 0.4f);
+                }
+                for (int i = 0; i < 160; i++) {   /* (pin-holes) */
+                    float x = pb.getX() + wr.nextFloat() * pb.getWidth(), y = pb.getY() + wr.nextFloat() * pb.getHeight(), sz = 0.4f + wr.nextFloat() * 1.0f;
+                    g.setColour(Colour(0xff26272b).withAlpha(0.45f + 0.4f * wr.nextFloat()));
+                    g.fillEllipse(x, y, sz, sz * (0.6f + 0.6f * wr.nextFloat()));
+                }
+            }
         } else {
             g.setColour(col::legend);
             g.fillPath(p);
         }
-        small(Rectangle<float>(at(2015.0f, 500.0f).x - 130.0f, squeeze({0.0f, 737.0f}).y, 260.0f, 12.0f), "6-VOICE  3-VCO  POLYPHONIC SYNTHESIZER",
+        {
+            const auto keep = col::legend;   /* (on the sticker: the same worn off-white as the name) */
+            if (col::theme == 0) col::legend = Colour(0xffc9c4b7);
+            small(Rectangle<float>(at(2015.0f, 500.0f).x - 130.0f, squeeze({0.0f, 737.0f}).y, 260.0f, 12.0f), "6-VOICE  3-VCO  POLYPHONIC SYNTHESIZER",
               Justification::centred, 8.5f);
+            col::legend = keep;
+        }
         drawTag(g, Rectangle<float>(at(2015.0f, 500.0f).x - 40.0f, squeeze({0.0f, 752.0f}).y, 80.0f, 32.0f));
     }
     for (float x : {(float)wood + 14.0f, (float)W - wood - 14.0f})
@@ -1649,6 +1875,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         if (c->isVisible())
             keepOut.push_back(c->getBounds().toFloat());
     if (col::theme == 4) {   /* (the skin: its knobs drawn into the panel, their lines and the buttons by themselves) */
+        drawSkinLight(g, face, keepOut);
         for (auto *c : getChildren())
             if (auto *kn = dynamic_cast<Knob *>(c); kn != nullptr && kn->isVisible())
                 drawKnob(g, kn->getBounds().toFloat(), 0.5f, kn->isBipolar(), false, false);
@@ -1824,7 +2051,7 @@ TreegoneEditor::TreegoneEditor(TreegoneProcessor &p) : AudioProcessorEditor(&p),
     sized = true;
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
     addAndMakeVisible(help);
-    help.place(0.988f, 0.47f, 0.011f);
+    help.place(0.946f, 0.957f, 0.011f);
     swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(c, pt);
@@ -1836,7 +2063,7 @@ TreegoneEditor::TreegoneEditor(TreegoneProcessor &p) : AudioProcessorEditor(&p),
 
 void TreegoneEditor::resized()
 {
-    help.place(0.988f, 0.47f, 0.011f);
+    help.place(0.946f, 0.957f, 0.011f);
     float s = (float)getWidth() / (float)TreegonePanel::W;
     zoom.resized();                          /* (the panel\'s scale, or the zoomed section\'s) */
     if (!sized)

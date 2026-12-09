@@ -239,19 +239,14 @@ void lampReflection(juce::Graphics &g, juce::Rectangle<float> r, float px)
     Graphics::ScopedSaveState ss(g);
     g.reduceClipRegion(r.toNearestInt());
     g.addTransform(AffineTransform::rotation(ang, c.x, c.y));
-    ColourGradient base(Colours::white.withAlpha(0.035f * bright), c.x, c.y, Colours::transparentWhite, c.x + len, c.y, true);
-    base.addColour(0.5, Colours::white.withAlpha(0.012f * bright));
+    /* (matte powder coat: the lamp a broad soft brightening that runs out across the sheet, the coat showing through;
+     *  no glints) */
+    ignoreUnused(px, rnd, wid);
+    g.addTransform(AffineTransform::scale(1.0f, 0.42f, c.x, c.y));
+    ColourGradient base(Colours::white.withAlpha(0.07f * bright), c.x, c.y, Colours::transparentWhite, c.x + len * 1.3f, c.y, true);
+    base.addColour(0.4, Colours::white.withAlpha(0.03f * bright));
     g.setGradientFill(base);
-    g.fillEllipse(c.x - len, c.y - wid, len * 2.0f, wid * 2.0f);
-    const int n = (int)(2600.0f / jmax(0.3f, px));
-    for (int i = 0; i < n; i++) {
-        float u = rnd.nextFloat() * 2.0f - 1.0f, v = rnd.nextFloat() * 2.0f - 1.0f, e = u * u + v * v;
-        if (e > 1.0f) continue;
-        float a = (1.0f - e) * (1.0f - e) * (0.02f + 0.08f * rnd.nextFloat() * rnd.nextFloat()) * bright;
-        float s = px * (1.0f + 2.5f * rnd.nextFloat());
-        g.setColour(Colours::white.withAlpha(jmin(1.0f, a)));
-        g.fillEllipse(c.x + u * len, c.y + v * wid, s * 2.2f, s);
-    }
+    g.fillEllipse(Rectangle<float>(len * 2.6f, len * 2.6f).withCentre(c));
 }
 
 void panelEdge(juce::Graphics &g, juce::Rectangle<float> r)
@@ -487,12 +482,13 @@ void knobBody(juce::Graphics &g, juce::Rectangle<float> r, int seed, Tone tone)
         const float Rp = R * sc, Hp = H * sc;
         const float use = 0.12f + 0.5f * vr.nextFloat() * vr.nextFloat() + 0.15f * vr.nextFloat();   /* (most a little, some more) */
         KnobShape k{ Rp, Hp, 40.0f, 0.03f, vr.nextFloat() * 6.283f, 0.02f + 0.012f * vr.nextFloat(), 0.72f, 0.88f };
-        if (tone == BLACK) {                                   /* (the Rev2's: tall, fluted, an aluminium cap) */
-            k.cap = true;
-            k.ribs = 18.0f;
-            k.ribDepth = 0.075f;
-            k.rTop = 0.83f;
-            k.rShoulder = 0.91f;
+        if (tone == BLACK) {                                   /* (the Trigon-6's: a tall matte black cone, softly fluted, a flat top) */
+            k.cap = false;
+            k.ribs = 11.0f;
+            k.ribDepth = 0.05f;
+            k.rTop = 0.64f;
+            k.rShoulder = 0.73f;
+            k.dish = 0.008f;
         }
         const float polishA = vr.nextFloat() * 6.283f, polishW = 3.0f + 5.0f * vr.nextFloat();
         V3 alb = albedo(tone, 0.94f + 0.12f * vr.nextFloat());
@@ -691,6 +687,25 @@ void knobPointer(juce::Graphics &g, juce::Rectangle<float> r, float pos, float s
     const float d = jmin(r.getWidth(), r.getHeight()), rt = knobR(d) * (tone == BLACK ? 0.83f * 0.97f : 0.72f);
     const Point<float> c = knobTop(r, tone);
     const float ang = -sweep * MathConstants<float>::pi + pos * 2.0f * sweep * MathConstants<float>::pi;
+    if (tone == BLACK) {
+        /* the Trigon-6's mark: a white dot printed on the flat top, near its edge; worn a hair where the thumb turns it */
+        const float tr = knobR(d) * 0.64f, dr = jmax(1.3f, tr * 0.17f);
+        auto p = c.getPointOnCircumference(tr * 0.62f, ang);
+        g.setColour(Colours::black.withAlpha(0.35f));
+        g.fillEllipse(Rectangle<float>(dr * 2.0f, dr * 2.0f).withCentre(p.translated(0.25f, 0.4f)));
+        ColourGradient dg(Colour(0xfffbfaf6), p.x - dr * 0.4f, p.y - dr * 0.5f, Colour(0xffd8d5cc), p.x + dr, p.y + dr, true);
+        g.setGradientFill(dg);
+        g.fillEllipse(Rectangle<float>(dr * 2.0f, dr * 2.0f).withCentre(p));
+        if (seed != 0) {
+            Random rnd(seed * 131 + 7);
+            if (rnd.nextFloat() < 0.4f) {
+                g.setColour(Colour(0xff1a1a1c).withAlpha(0.35f));
+                float a = rnd.nextFloat() * 6.283f;
+                g.fillEllipse(Rectangle<float>(dr * 0.5f, dr * 0.4f).withCentre(p.getPointOnCircumference(dr * 0.55f, a)));
+            }
+        }
+        return;
+    }
     auto p0 = c.getPointOnCircumference(rt * 0.16f, ang), p1 = c.getPointOnCircumference(rt * 0.93f, ang);
     const float w = jmax(1.2f, d * (tone == BLACK ? 0.038f : 0.05f));
     const bool darkLine = tone == WHITE;

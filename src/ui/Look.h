@@ -17,7 +17,7 @@ inline juce::Colour panelTop{0xff19191b}, panelBottom{0xff111112}, frame{0xffe9e
     line{0xff6c6c88}, ink{0xff10101a}, accent{0xff00f040}, accentDeep{0xff00961e}, accentOff{0xff0a2410}, capTop{0xff8a8aa2},
     capBottom{0xff4a4a60}, skirt{0xff15151f}, dim{0xff9a9a96}, redLed{0xffff2d1c}, oledBg{0xff030406}, oled{0xffd8ecff},
     oledDim{0xff5b6b7a}, amber{0xffffa526}, plateTop{0xff2e4a39}, plateBottom{0xff20362a};
-inline int theme = 4;   /* (the shipped look: 4, the skin) */
+inline int theme = 0;   /* (the shipped look: 0, graphite; 4 the media-player skin) */
 }
 void setTheme(int t);
 
@@ -71,4 +71,8 @@ void drawMaple(juce::Graphics &, juce::Rectangle<float> r, int seed);
  * when the text has a '.') */
 void drawSeg7(juce::Graphics &, juce::Rectangle<float> r, const juce::String &text, int n, float level = 1.0f);
 void drawTag(juce::Graphics &, juce::Rectangle<float> r);
+/* a display's glass: the lamp's soft blur in it, lighter at the top, the bezel's shadow at the bottom */
+void drawGlass(juce::Graphics &, juce::Rectangle<float> r, float rad);
+/* the skin's panel, made real: the lamp's broad soft sheen in the anodised metal, dust between the controls */
+void drawSkinLight(juce::Graphics &, juce::Rectangle<float> r, const std::vector<juce::Rectangle<float>> &keepOut);
 } // namespace rvui
