@@ -1820,21 +1820,48 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
                 g.setColour(Colour(0xffd8d4c8).withAlpha(0.15f + 0.25f * dr.nextFloat()));
                 g.fillEllipse(q.x - sz * 0.5f + (dr.nextFloat() - 0.5f) * 1.5f, q.y - sz * 0.5f + (dr.nextFloat() - 0.5f) * 1.5f, sz, sz);
             }
-            /* the print: white, a hair warm, its ink worn thin in a few pin-holes */
-            g.setColour(Colour(0xfff1efe8));
+            /* the print: an old off-white, not even - patchy where the ink went on thin, rubbed back by years of
+             * fingers (most at the letters' feet), fine scratches through it, pin-holes where it has flaked */
+            g.setColour(Colour(0xffd6d1c4));
             g.fillPath(p);
-            Random wr(77);
-            for (int i = 0; i < 40; i++) {
-                float x = pb.getX() + wr.nextFloat() * pb.getWidth(), y = pb.getY() + wr.nextFloat() * pb.getHeight(), sz = 0.5f + wr.nextFloat() * 0.8f;
-                g.setColour(Colour(0xff26272b).withAlpha(0.6f));
-                if (p.contains(x, y)) g.fillEllipse(x, y, sz, sz);
+            {
+                Graphics::ScopedSaveState s3(g);
+                g.reduceClipRegion(p);
+                Random wr(77);
+                for (int i = 0; i < 70; i++) {   /* (blotches: thinner and thicker ink) */
+                    float x = pb.getX() + wr.nextFloat() * pb.getWidth(), y = pb.getY() + wr.nextFloat() * pb.getHeight(), rr = 1.5f + wr.nextFloat() * 5.0f;
+                    bool thin = wr.nextFloat() < 0.65f;
+                    Colour cc = thin ? Colour(0xff2a2b2f) : Colour(0xfff4f1e8);
+                    float al = thin ? 0.10f + 0.22f * wr.nextFloat() : 0.10f + 0.18f * wr.nextFloat();
+                    g.setGradientFill(ColourGradient(cc.withAlpha(al), x, y, cc.withAlpha(0.0f), x + rr, y, true));
+                    g.fillEllipse(x - rr, y - rr * 0.8f, rr * 2.0f, rr * 1.6f);
+                }
+                /* rubbed at the feet of the letters, where the hand comes past */
+                g.setGradientFill(ColourGradient(Colours::transparentBlack, 0.0f, pb.getY() + pb.getHeight() * 0.5f, Colour(0xff2a2b2f).withAlpha(0.35f), 0.0f, pb.getBottom(), false));
+                g.fillRect(pb);
+                for (int i = 0; i < 14; i++) {   /* (fine scratches through the ink) */
+                    float x = pb.getX() + wr.nextFloat() * pb.getWidth(), y = pb.getY() + wr.nextFloat() * pb.getHeight();
+                    float len = 4.0f + wr.nextFloat() * 18.0f, ang = -0.4f + wr.nextFloat() * 0.8f;
+                    g.setColour(Colour(0xff2a2b2f).withAlpha(0.35f + 0.35f * wr.nextFloat()));
+                    g.drawLine(x, y, x + len * std::cos(ang), y + len * std::sin(ang), 0.5f + wr.nextFloat() * 0.4f);
+                }
+                for (int i = 0; i < 160; i++) {   /* (pin-holes) */
+                    float x = pb.getX() + wr.nextFloat() * pb.getWidth(), y = pb.getY() + wr.nextFloat() * pb.getHeight(), sz = 0.4f + wr.nextFloat() * 1.0f;
+                    g.setColour(Colour(0xff26272b).withAlpha(0.45f + 0.4f * wr.nextFloat()));
+                    g.fillEllipse(x, y, sz, sz * (0.6f + 0.6f * wr.nextFloat()));
+                }
             }
         } else {
             g.setColour(col::legend);
             g.fillPath(p);
         }
-        small(Rectangle<float>(at(2015.0f, 500.0f).x - 130.0f, squeeze({0.0f, 737.0f}).y, 260.0f, 12.0f), "6-VOICE  3-VCO  POLYPHONIC SYNTHESIZER",
+        {
+            const auto keep = col::legend;   /* (on the sticker: the same worn off-white as the name) */
+            if (col::theme == 0) col::legend = Colour(0xffc9c4b7);
+            small(Rectangle<float>(at(2015.0f, 500.0f).x - 130.0f, squeeze({0.0f, 737.0f}).y, 260.0f, 12.0f), "6-VOICE  3-VCO  POLYPHONIC SYNTHESIZER",
               Justification::centred, 8.5f);
+            col::legend = keep;
+        }
         drawTag(g, Rectangle<float>(at(2015.0f, 500.0f).x - 40.0f, squeeze({0.0f, 752.0f}).y, 80.0f, 32.0f));
     }
     for (float x : {(float)wood + 14.0f, (float)W - wood - 14.0f})
