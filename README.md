@@ -107,3 +107,13 @@ build-tests/engine_tests [your.syx]`. The MPC plugin: `python3 mpc/build.py --sd
 MPL-2.0. Fonts: Fira Sans and Anonymous Pro, SIL Open Font License (fonts/).
 
 - **Tooltips:** hold the mouse over a control: its name and one line on what it does. The **?** opens the manual and switches the tooltips off and on (for all swtdr34mz plugins).
+
+## Hardware link (your real Trigon-6)
+
+**GLOBALS > Hardware link: your Trigon-6** connects TREEGONE to a Trigon-6 over its own MIDI ports (a VST3 host passes
+no SysEx to a plugin; on Windows a port can be used by one program at a time). **GET** the sound being played, a
+program, a bank or all of them into a library (*Documents/TREEGONE/Hardware Library*, one .syx per sound, exactly as
+the Trigon sent it); **LOAD** one into TREEGONE, **PLAY** it on the Trigon, **WRITE** it into a program. **FOLLOW**:
+TREEGONE's knobs move the Trigon's (NRPN), on top of a sound got from it first. On the Trigon: GLOBALS > *MIDI Param
+Receive* NRPN (or All), *MIDI SysEx* on. The description (`swtd-hw/synths/`) is shared with the browser librarian
+[0MN1](https://swtdr34mz-afk.github.io/0MN1/).

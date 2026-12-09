@@ -22,4 +22,11 @@ struct SyxProgram {
 std::vector<SyxProgram> readSyx(const unsigned char *data, size_t size);
 /* one unpacked Trigon program (1024 bytes) as a TREEGONE program */
 void fromTrigon(const unsigned char *b, Program &p);
+
+/* the hardware link (swtd-hw/): a Trigon program's 1024 unpacked bytes and TREEGONE's program, both ways. The way out
+ * starts from the bytes that came from the Trigon (base) and sets only the bytes whose value TREEGONE reads
+ * differently, each to the value (within the Trigon's range) that reads back nearest: what TREEGONE does not know of
+ * the sound, and every byte whose change it would not hear, stays as it was. */
+bool trigonFromRaw(const std::vector<unsigned char> &raw, Program &out);
+std::vector<unsigned char> trigonToRaw(const Program &want, const std::vector<unsigned char> &base);
 } // namespace tg

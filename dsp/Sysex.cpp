@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (TREEGONE) */
 #include "Sysex.h"
+#include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 namespace tg
@@ -192,5 +194,141 @@ std::vector<SyxProgram> readSyx(const unsigned char *d, size_t n)
         i = e + 1;
     }
     return out;
+}
+
+/* ------------------------------------------------------------ the hardware link: TREEGONE's sound to the bytes */
+namespace
+{
+struct Direct { int b, prm; };
+/* the bytes read as they are (fromTrigon's set(P_.., b[..])): their range is the parameter's, the Trigon's own */
+const Direct DIRECT[] = {
+    {0, P_O1_OCT},
+    {1, P_O2_OCT},
+    {2, P_O3_OCT},
+    {3, P_O2_PITCH},
+    {4, P_O3_PITCH},
+    {14, P_O1_PW},
+    {15, P_O2_PW},
+    {16, P_O3_PW},
+    {17, P_O1_LEVEL},
+    {18, P_O2_LEVEL},
+    {19, P_O3_LEVEL},
+    {22, P_NOISE},
+    {23, P_GLIDE_RATE},
+    {24, P_GLIDE_MODE},
+    {26, P_PB_RANGE},
+    {27, P_VINTAGE},
+    {28, P_FDBK_DRIVE},
+    {29, P_CUTOFF},
+    {30, P_RESO},
+    {31, P_F_KEY},
+    {34, P_PGM_VOL},
+    {35, P_PAN_SPREAD},
+    {36, P_F_ENV_AMT},
+    {40, P_F_ATT},
+    {41, P_A_ATT},
+    {42, P_F_DEC},
+    {43, P_A_DEC},
+    {44, P_F_SUS},
+    {45, P_A_SUS},
+    {46, P_F_REL},
+    {47, P_A_REL},
+    {49, P_FXA_TYPE},
+    {50, P_FXB_TYPE},
+    {53, P_FXA_MIX},
+    {54, P_FXB_MIX},
+    {55, P_FXA_P1},
+    {56, P_FXB_P1},
+    {57, P_FXA_P2},
+    {58, P_FXB_P2},
+    {61, P_FXA_DIV},
+    {62, P_FXB_DIV},
+    {63, P_DISTORTION},
+    {64, P_LFO_FREQ},
+    {67, P_LFO_SHAPE},
+    {68, P_LFO_AMT},
+    {77, P_AT_AMT},
+    {86, P_PM_FENV},
+    {87, P_PM_OSC3},
+    {96, P_UNI_VOICES},
+    {97, P_KEY_MODE},
+    {98, P_BPM},
+    {100, P_ARP_MODE},
+    {101, P_ARP_OCT},
+    {103, P_DIVIDE},
+    {115, P_UNI_DETUNE}};
+/* the bytes read as a switch (on when not 0): 0 or 1 is sent */
+const int SWITCHES[] = {5, 6, 7, 8, 9, 10, 11, 12, 13, 20, 21, 25, 32, 33, 48, 59, 60, 66, 69, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 82, 83, 84, 85, 88, 89, 90, 91, 92, 93, 94, 95, 102, 52};
+constexpr int RAW = 1024;
+
+int distance(const Program &a, const Program &b)
+{
+    int d = 0;
+    for (int i = 0; i < NPARAM; i++)
+        d += std::abs(a.p[i] - b.p[i]);
+    for (int i = 0; i < NCHORD; i++)
+        d += a.chord[i] != b.chord[i];
+    return d;
+}
+} // namespace
+
+bool trigonFromRaw(const std::vector<unsigned char> &raw, Program &out)
+{
+    if (raw.size() < (size_t)RAW)
+        return false;
+    fromTrigon(raw.data(), out);
+    return true;
+}
+
+std::vector<unsigned char> trigonToRaw(const Program &want, const std::vector<unsigned char> &base)
+{
+    std::vector<unsigned char> raw(RAW, 0);
+    std::copy(base.begin(), base.begin() + (long)std::min(base.size(), (size_t)RAW), raw.begin());
+    Program now, t;
+    fromTrigon(raw.data(), now);
+    if (std::strncmp(now.name, want.name, NAME_LEN) != 0) {
+        bool end = false;
+        for (int i = 0; i < 20; i++) {
+            char c = end || i >= NAME_LEN - 1 ? 0 : want.name[i];
+            end = end || c == 0;
+            raw[(size_t)(116 + i)] = (unsigned char)(c >= 32 && c < 127 ? c : ' ');
+        }
+    }
+    auto tryByte = [&](int b, int lo, int hi, int &d) {
+        const unsigned char was = raw[(size_t)b];
+        int best = was, bestD = d;
+        for (int v = lo; v <= hi; v++) {
+            if (v == was)
+                continue;
+            raw[(size_t)b] = (unsigned char)v;
+            fromTrigon(raw.data(), t);
+            int dv = distance(t, want);
+            if (dv < bestD) {
+                bestD = dv;
+                best = v;
+            }
+        }
+        raw[(size_t)b] = (unsigned char)best;
+        d = bestD;
+    };
+    int d = distance(now, want);
+    for (const Direct &x : DIRECT) {
+        if (d == 0)
+            break;
+        if (now.p[x.prm] != want.p[x.prm]) {
+            tryByte(x.b, std::max(0, (int)PARAMS[x.prm].lo), std::min(255, (int)PARAMS[x.prm].hi), d);
+            fromTrigon(raw.data(), now);
+        }
+    }
+    for (int b : SWITCHES) {
+        if (d == 0)
+            break;
+        tryByte(b, 0, 1, d);
+    }
+    /* the chord memory: the root, then up to five notes over it (127: none) */
+    for (int i = 0; i < NCHORD; i++)
+        if (now.chord[i] != want.chord[i])
+            raw[(size_t)(108 + i)] = (unsigned char)(want.chord[i] < 0 ? 127 : want.chord[i]);
+    return raw;
 }
 } // namespace tg

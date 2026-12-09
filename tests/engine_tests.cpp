@@ -588,6 +588,31 @@ int main(int argc, char **argv)
         CHECK(slide > 0.1, "MPE: the note's own slide did nothing (%.3f)", slide);
         CHECK(off > 1.0, "MPE off: a bend should move every note (%.3f)", off);
     }
+    /* the hardware link: TREEGONE's sound onto a Trigon's bytes. Nothing moves when nothing changed, one knob moves its
+     * own byte, an unknown byte stays, and every factory program comes back as it was */
+    {
+        std::vector<unsigned char> base(1024, 0);
+        base[29] = 120; base[17] = 100; base[5] = 1; base[45] = 127; base[700] = 77;
+        Program a;
+        CHECK(trigonFromRaw(base, a), "hw: a program from the bytes");
+        CHECK(trigonToRaw(a, base) == base, "hw: the same sound sent back changed bytes");
+        Program b = a;
+        b.p[P_RESO] = (int16_t)(a.p[P_RESO] + 30);
+        auto moved = trigonToRaw(b, base);
+        int changed = 0;
+        for (size_t k = 0; k < base.size(); k++)
+            changed += moved[k] != base[k];
+        CHECK(changed == 1 && moved[30] == (unsigned char)b.p[P_RESO] && moved[700] == 77, "hw: one knob moved %d bytes", changed);
+        int bad = 0;
+        for (int i = 0; i < NFACTORY; i++) {
+            Program back;
+            trigonFromRaw(trigonToRaw(FACTORY[i], base), back);
+            for (int q = 0; q < NPARAM; q++)
+                if (q != P_SEQ_ON && q != P_F_TYPE && q != P_SVF_MODE && back.p[q] != FACTORY[i].p[q] && bad++ < 6)
+                    std::printf("  hw: %s param %d: %d -> %d\n", FACTORY[i].name, q, FACTORY[i].p[q], back.p[q]);
+        }
+        CHECK(bad == 0, "hw: %d factory values changed on the way to the Trigon and back", bad);   /* (the SVF is TREEGONE's own) */
+    }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }
