@@ -71,4 +71,8 @@ void drawMaple(juce::Graphics &, juce::Rectangle<float> r, int seed);
  * when the text has a '.') */
 void drawSeg7(juce::Graphics &, juce::Rectangle<float> r, const juce::String &text, int n, float level = 1.0f);
 void drawTag(juce::Graphics &, juce::Rectangle<float> r);
+/* a display's glass: the lamp's soft blur in it, lighter at the top, the bezel's shadow at the bottom */
+void drawGlass(juce::Graphics &, juce::Rectangle<float> r, float rad);
+/* the skin's panel, made real: the lamp's broad soft sheen in the anodised metal, dust between the controls */
+void drawSkinLight(juce::Graphics &, juce::Rectangle<float> r, const std::vector<juce::Rectangle<float>> &keepOut);
 } // namespace rvui

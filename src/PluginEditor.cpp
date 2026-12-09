@@ -15,6 +15,7 @@ namespace
 constexpr float KD = 60.0f;                      /* a knob's size */
 constexpr float KS = 50.0f;                      /* a small knob's */
 constexpr float BW = 30.0f, BH = 19.0f;          /* a button's */
+constexpr float BM = 7.0f;   /* round a button, inside its own component: room for its glow and shadow on the plate */
 constexpr float X0 = 30.0f;
                       /* the panel's left edge (the maple before it) */
 
@@ -172,11 +173,12 @@ public:
         /* its body is rendered with the panel; here only what changes: lit (red through its fine grid), pressed, under
          * the mouse */
         if (rvui::col::theme == 4)   /* (the skin: the whole button, bevelled, drawn each time) */
-            rvui::drawButton(g, getLocalBounds().toFloat().reduced(1.0f), lit, down, isMouseOver());
+            rvui::drawButton(g, capOf(getLocalBounds().toFloat()), lit, down, isMouseOver());
         else
             drawButtonLight(g, capOf(getLocalBounds().toFloat()), lit, down, isMouseOver());
     }
-    static juce::Rectangle<float> capOf(juce::Rectangle<float> r) { return r.reduced(1.0f); }
+    static juce::Rectangle<float> capOf(juce::Rectangle<float> r) { return r.reduced(BM + 1.0f); }
+    bool hitTest(int x, int y) override { return capOf(getLocalBounds().toFloat()).expanded(3.0f).contains((float)x, (float)y); }
     bool isLit() const { return lit; }
     void poll() override
     {
@@ -361,8 +363,12 @@ public:
         g.setColour(Colour(0xff0b0303).withAlpha(0.45f));
         for (float y = r.getY() + 2.0f; y < r.getBottom(); y += 2.0f)
             g.drawHorizontalLine((int)y, r.getX() + 2.0f, r.getRight() - 2.0f);
-        g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.06f), r.getX(), r.getY(), Colours::transparentWhite, r.getX(), r.getCentreY(), false));
-        g.fillRoundedRectangle(r.reduced(1.0f), 2.0f);
+        if (col::theme == 4)
+            drawGlass(g, r.reduced(1.0f), 2.0f);
+        else {
+            g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.06f), r.getX(), r.getY(), Colours::transparentWhite, r.getX(), r.getCentreY(), false));
+            g.fillRoundedRectangle(r.reduced(1.0f), 2.0f);
+        }
     }
     void mouseDown(const juce::MouseEvent &e) override
     {
@@ -979,7 +985,7 @@ void Panel::build()
     };
     auto button = [&](float x, float y, std::function<void()> press, std::function<bool()> on) {
         auto *b = add<Btn>(std::move(press), std::move(on));
-        place(b, x, y, BW, BH);
+        place(b, x, y, BW + 2.0f * BM, BH + 2.0f * BM);
         return b;
     };
     auto toggle = [this](int p) {
@@ -1016,10 +1022,10 @@ void Panel::build()
     {
         /* SKIN, LIGHT and GRAPHICS HQ: the PROGRAMS row, right of PHONE (LIGHT and HQ only on the panels of 1.5) */
         auto *sk = add<Btn>([this] { skinMenu(); }, [] { return false; });
-        sk->setBounds(juce::Rectangle<float>(BW, BH).withCentre(at(PG + 1532, 612)).toNearestInt());
+        sk->setBounds(juce::Rectangle<float>(BW + 2.0f * BM, BH + 2.0f * BM).withCentre(at(PG + 1532, 612)).toNearestInt());
         sk->label = "SKIN";
         auto *lb = add<Btn>([this] { openLight(); }, [] { return false; });
-        lb->setBounds(juce::Rectangle<float>(BW, BH).withCentre(at(PG + 1590, 612)).toNearestInt());
+        lb->setBounds(juce::Rectangle<float>(BW + 2.0f * BM, BH + 2.0f * BM).withCentre(at(PG + 1590, 612)).toNearestInt());
         lightButton = lb;
         lb->label = "LIGHT";
         auto *gb = add<Btn>([this] {
@@ -1029,7 +1035,7 @@ void Panel::build()
             rvart::releaseRendered();
             redrawPanel();
         }, [] { return rvart::isHQ(); });
-        gb->setBounds(juce::Rectangle<float>(BW, BH).withCentre(at(PG + 1648, 612)).toNearestInt());
+        gb->setBounds(juce::Rectangle<float>(BW + 2.0f * BM, BH + 2.0f * BM).withCentre(at(PG + 1648, 612)).toNearestInt());
         gb->label = "HQ";
         hqButton = gb;
         if (col::theme == 4) {   /* (the skin draws its knobs and buttons itself: no lamp scenes, no rendering quality to choose) */
@@ -1258,7 +1264,7 @@ void Panel::build()
         nl->setBounds(atR(PG + 852, 460, 374, 52).toNearestInt());
         nl->onClick = [this, nl](const juce::MouseEvent &) { programMenu(nl->getScreenBounds()); };
         auto *bank = button(PG + 900, 590, [this] { stepBank(); }, [] { return false; });
-        bank->setSize(36, 30);
+        bank->setSize(36 + (int)(2.0f * BM), 30 + (int)(2.0f * BM));
         bank->setCentrePosition(at(PG + 900, 590).toInt());
         auto *s = add<Seg>(3, [this] {
             if (showingValue() && shownParam >= 0) {
@@ -1286,7 +1292,7 @@ void Panel::build()
         button(PG + 1010, 537, step(-1), [] { return false; });
         button(PG + 1094, 537, step(1), [] { return false; });
         auto *tens = button(PG + 1204, 590, [this] { stepTens(); }, [] { return false; });
-        tens->setSize(36, 30);
+        tens->setSize(36 + (int)(2.0f * BM), 30 + (int)(2.0f * BM));
         tens->setCentrePosition(at(PG + 1204, 590).toInt());
         for (int d = 0; d < 10; d++)
             button(PG + 1300.0f + 58.0f * (float)(d % 5), 478.0f + 56.0f * (float)(d / 5), [this, d] { selectDigit(d); },
@@ -1649,6 +1655,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         if (c->isVisible())
             keepOut.push_back(c->getBounds().toFloat());
     if (col::theme == 4) {   /* (the skin: its knobs drawn into the panel, their lines and the buttons by themselves) */
+        drawSkinLight(g, face, keepOut);
         for (auto *c : getChildren())
             if (auto *kn = dynamic_cast<Knob *>(c); kn != nullptr && kn->isVisible())
                 drawKnob(g, kn->getBounds().toFloat(), 0.5f, kn->isBipolar(), false, false);
