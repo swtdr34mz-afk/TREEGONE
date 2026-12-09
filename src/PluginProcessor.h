@@ -59,6 +59,7 @@ public:
     std::atomic<float> bpmNow{120.0f}, lfoNow{0.0f};
     juce::MidiKeyboardState keyboardState;
     std::atomic<float> uiScale{0.9f};
+    std::atomic<bool> mpeOn{false};              /* MPE: each note its own bend, pressure and slide (saved with the project) */
     std::atomic<bool> uiScaleSet{false};
     std::atomic<int> fxEditB{0};                /* the effects' A/B: which the knobs edit */
     std::atomic<bool> splitLearn{false};        /* LOW SPLIT's SET: the next key played is the split point */

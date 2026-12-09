@@ -426,6 +426,13 @@ void Engine::startVoice(Voice &v, int k, int note, float vel, float det, bool re
 {
     v.kFb = v.kDrv = -1.0f;
     const int16_t *P = prog.p;
+    {   /* MPE: a note on its own channel starts with that channel's bend, pressure and slide */
+        const bool own = mpe && noteCh >= 2;
+        v.ch = noteCh;
+        v.mbend = own ? chBend[noteCh] : 0.0f;
+        v.mpress = own ? chPress[noteCh] : 0.0f;
+        v.mslide = own ? chSlide[noteCh] : 0.0f;
+    }
     if (v.on && v.key != k && retrig && v.ae.v > 0.001f && v.ae.st != ES_IDLE) {
         /* taken while it sounds: out in 4 ms, then this note */
         v.pend = true;
@@ -589,6 +596,27 @@ void Engine::hold(bool on)
         sustain(susOn);
 }
 void Engine::bend(float v) { bendV = clampf(v, -1.0f, 1.0f); }
+void Engine::mpeBend(int ch, float x)
+{
+    if (!mpe || ch < 2 || ch > 16) { bend(x); return; }
+    chBend[ch] = clampf(x, -1.0f, 1.0f);
+    for (auto &v : V)
+        if (v.ch == ch) v.mbend = chBend[ch];
+}
+void Engine::mpePressure(int ch, float x)
+{
+    if (!mpe || ch < 2 || ch > 16) { pressure(x); return; }
+    chPress[ch] = clampf(x, 0.0f, 1.0f);
+    for (auto &v : V)
+        if (v.ch == ch) v.mpress = chPress[ch];
+}
+void Engine::mpeSlide(int ch, float x)
+{
+    if (!mpe || ch < 2 || ch > 16) return;
+    chSlide[ch] = clampf(x, 0.0f, 1.0f) - 0.5f;
+    for (auto &v : V)
+        if (v.ch == ch) v.mslide = chSlide[ch];
+}
 void Engine::modWheel(float v) { mwV = clampf(v, 0.0f, 1.0f); }
 void Engine::pressure(float v) { prV = clampf(v, 0.0f, 1.0f); }
 
@@ -937,7 +965,8 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         v.p = v.t;
 
     /* pitch, in semitones (from middle C's octave), before what moves per sample */
-    float bendS = ctl[0] * (float)P[P_PB_RANGE];
+    const bool mpeOwn = mpe && v.ch >= 2;
+    float bendS = ctl[0] * (float)P[P_PB_RANGE] + (mpeOwn ? v.mbend * 48.0f : 0.0f);
     float uni = v.uniDet * 0.01f;
     float s1 = v.p + (float)(P[P_O1_OCT] - 2) * 12.0f + bendS + uni + v.dr[0] + vdet * v.vr[0];
     float s2 = v.p + (float)(P[P_O2_OCT] - 2) * 12.0f + pitchSemis(P[P_O2_PITCH]) + bendS - uni * 0.7f + v.dr[1] + vdet * v.vr[1];
@@ -946,7 +975,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
                vdet * v.vr[2];
 
     /* the controls: aftertouch (bipolar amount) and the LFO's depth (the mod wheel raises it to the top) */
-    float at = ctl[2] * bip(P[P_AT_AMT]);
+    float at = (mpeOwn ? v.mpress : ctl[2]) * bip(P[P_AT_AMT]);
     float lfoD = (float)P[P_LFO_AMT] / 255.0f;
     lfoD = clampf(lfoD + ctl[1] * (1.0f - lfoD) + (P[P_AT_LFO] ? at : 0.0f), 0.0f, 1.0f);
     float lfoSemi = 24.0f * lfoD * lfoD, lfoPw = 0.45f * lfoD, lfoOct = 5.0f * lfoD, lfoAmp = lfoD;
@@ -989,7 +1018,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     float vel = v.vel;
     float famt = bip(P[P_F_ENV_AMT]) * 8.0f * (P[P_F_VEL] ? 0.25f + 0.75f * vel : 1.0f);
     float ktr = P[P_F_KEY] == 2 ? 1.0f : P[P_F_KEY] == 1 ? 0.5f : 0.0f;
-    float cutOct = (float)P[P_CUTOFF] * (10.0f / 164.0f) + ktr * (v.p - 60.0f) / 12.0f + 0.35f * vint * v.vr[3] +
+    float cutOct = (float)P[P_CUTOFF] * (10.0f / 164.0f) + (mpeOwn ? v.mslide * 4.0f : 0.0f) + ktr * (v.p - 60.0f) / 12.0f + 0.35f * vint * v.vr[3] +
                    (P[P_AT_FILT] ? 4.0f * at : 0.0f);
     float reso = (float)P[P_RESO] / 255.0f;
     /* FDBK <> DRIVE */

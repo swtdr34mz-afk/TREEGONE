@@ -43,6 +43,13 @@ public:
     int voiceCount() const { return nVoices; }
 
     void noteOn(int note, float vel);
+    /* MPE: with it on, channels 2..16 are the notes' own - a note's bend (48 semitones), pressure and slide (CC 74:
+       its cutoff) come on its channel; channel 1 stays for everything. noteChannel: the next note-on's channel */
+    void setMpe(bool on) { mpe = on; }
+    void noteChannel(int ch) { noteCh = ch >= 0 && ch <= 16 ? ch : 0; }
+    void mpeBend(int ch, float v);
+    void mpePressure(int ch, float v);
+    void mpeSlide(int ch, float v);
     void noteOff(int note);
     void sustain(bool on);
     void bend(float v);                          /* -1..1 */
@@ -86,6 +93,8 @@ private:
         bool on = false;                         /* sounding (or about to) */
         float kFb = -1.0f, kDrv = -1.0f;         /* FDBK <> DRIVE, glided (12 ms): a jump is no click (-1: not yet) */
         int note = -1, key = -1;
+        int ch = 0;                              /* MPE: its channel; its own bend, pressure, slide (around 0) */
+        float mbend = 0.0f, mpress = 0.0f, mslide = 0.0f;
         bool gate = false, sus = false;
         float vel = 0.0f, uniDet = 0.0f;
         float p = 60.0f, t = 60.0f, gr = 0.0f;   /* pitch now, where it glides, how fast (semitones a second) */
@@ -117,6 +126,9 @@ private:
     const float *tab = nullptr;
     uint32_t ageN = 0, noiseSeed = 0x2545F491u, lfoSeed = 0x9E3779B9u;
     float bendV = 0, mwV = 0, prV = 0, ctl[3] = {};
+    bool mpe = false;
+    int noteCh = 0;
+    float chBend[17] = {}, chPress[17] = {}, chSlide[17] = {};
     bool susOn = false, holdOn = false;
     bool hostPlaying = false, hostSync = true;
     double hostPpq = 0.0, hostBpm = 120.0;
