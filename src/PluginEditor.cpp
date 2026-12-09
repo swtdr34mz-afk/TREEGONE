@@ -1719,7 +1719,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     /* the name: TREEGONE's own lettering, wide-set, an amber rule under it; the tag beside it */
     {
         const float cx = at(2015.0f, 500.0f).x;
-        auto f = font(Face::title, col::theme == 0 ? 41.0f : 40.0f).withExtraKerningFactor(0.22f);
+        auto f = font(Face::title, 40.0f).withExtraKerningFactor(0.22f);
         GlyphArrangement ga;
         ga.addLineOfText(f, "TREEGONE", 0.0f, 0.0f);
         Path p;
@@ -1756,25 +1756,78 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
             g.setGradientFill(chrome);
             g.fillPath(p);
         } else if (col::theme == 0) {
-            /* pressed into the steel: the letters sunk into the powder coat (the coat's grain still in them, a shade
-             * darker), their upper and left walls in shadow, the lower and right walls catching the lamp, a faint lit
-             * lip round the outside where the sheet bends down into them */
-            g.setColour(Colours::white.withAlpha(0.11f));
-            g.fillPath(p, AffineTransform::translation(0.9f, 1.1f));
-            g.setColour(Colours::black.withAlpha(0.35f));
-            g.fillPath(p, AffineTransform::translation(-0.6f, -0.7f));
-            g.setColour(Colour(0xff050506).withAlpha(0.55f));
-            g.fillPath(p);
+            /* a sticker: a dark grey vinyl label with the name and the line under it printed in white, stuck on a
+             * hair askew; its cut edge catching the lamp, its thin shadow on the coat, a soft sheen across its satin
+             * face, one corner lifting a little, dust caught along its edges */
+            auto pb = p.getBounds();
+            auto st = Rectangle<float>(pb.getX() - 16.0f, pb.getY() - 11.0f, pb.getWidth() + 32.0f, squeeze({0.0f, 737.0f}).y + 15.0f - (pb.getY() - 11.0f));
+            Graphics::ScopedSaveState ss(g);
+            g.addTransform(AffineTransform::rotation(-0.009f, st.getCentreX(), st.getCentreY()));
+            const float rad = 3.0f;
+            Path body;
+            body.addRoundedRectangle(st, rad);
+            for (int i = 3; i >= 1; i--) {   /* (its thin shadow: a vinyl sheet is thin) */
+                g.setColour(Colours::black.withAlpha(0.16f * (float)(4 - i) / 3.0f));
+                g.fillRoundedRectangle(st.translated(0.35f * (float)i, 0.45f * (float)i), rad);
+            }
+            ColourGradient vg(Colour(0xff2a2b2f), st.getX(), st.getY(), Colour(0xff1c1d20), st.getRight(), st.getBottom(), false);
+            g.setGradientFill(vg);
+            g.fillPath(body);
             {
-                Graphics::ScopedSaveState ss(g);
-                g.reduceClipRegion(p);
-                g.setColour(Colours::black.withAlpha(0.75f));   /* (the walls facing away from the lamp) */
-                g.strokePath(p, PathStrokeType(3.0f), AffineTransform::translation(1.6f, 1.9f));
-                g.setColour(Colours::white.withAlpha(0.22f));   /* (the walls facing it) */
-                g.strokePath(p, PathStrokeType(1.6f), AffineTransform::translation(-1.1f, -1.3f));
-                auto pb = p.getBounds();                         /* (the lamp from the left: the bottom a hair lighter) */
-                g.setGradientFill(ColourGradient(Colours::transparentWhite, 0.0f, pb.getY(), Colours::white.withAlpha(0.04f), 0.0f, pb.getBottom(), false));
-                g.fillRect(pb);
+                Graphics::ScopedSaveState s2(g);
+                g.reduceClipRegion(body);
+                Random rnd(808);   /* (the vinyl's fine satin grain) */
+                for (int i = 0; i < (int)(st.getWidth() * st.getHeight() * 0.25f); i++) {
+                    g.setColour(rnd.nextBool() ? Colours::white.withAlpha(0.025f) : Colours::black.withAlpha(0.05f));
+                    g.fillRect(st.getX() + rnd.nextFloat() * st.getWidth(), st.getY() + rnd.nextFloat() * st.getHeight(), 0.7f, 0.7f);
+                }
+                /* the lamp's soft sheen across the satin face, from the upper left */
+                auto c = Point<float>(st.getX() + st.getWidth() * 0.25f, st.getY());
+                g.addTransform(AffineTransform::scale(1.0f, 0.35f, c.x, c.y));
+                g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.07f), c.x, c.y, Colours::transparentWhite, c.x + st.getWidth() * 0.6f, c.y, true));
+                g.fillEllipse(Rectangle<float>(st.getWidth() * 1.2f, st.getWidth() * 1.2f).withCentre(c));
+            }
+            /* the cut edge: lit along the top and the left, dark along the bottom and the right */
+            g.setColour(Colours::white.withAlpha(0.20f));
+            g.drawLine(st.getX() + rad, st.getY() + 0.5f, st.getRight() - rad, st.getY() + 0.5f, 0.8f);
+            g.drawLine(st.getX() + 0.5f, st.getY() + rad, st.getX() + 0.5f, st.getBottom() - rad, 0.6f);
+            g.setColour(Colours::black.withAlpha(0.55f));
+            g.drawRoundedRectangle(st, rad, 0.7f);
+            {   /* the lower right corner lifting: its underside's shadow, its curled edge catching the light */
+                auto k = Point<float>(st.getRight(), st.getBottom());
+                Path lift;
+                lift.startNewSubPath(k.x - 9.0f, k.y);
+                lift.quadraticTo(k.x - 2.0f, k.y - 1.0f, k.x, k.y - 8.0f);
+                lift.lineTo(k.x, k.y);
+                lift.closeSubPath();
+                g.setColour(Colour(0xff0d0d0f));
+                g.fillPath(lift);
+                g.setColour(Colours::black.withAlpha(0.45f));
+                g.fillPath(lift, AffineTransform::translation(1.2f, 1.4f));
+                Path curl;
+                curl.startNewSubPath(k.x - 9.5f, k.y - 0.5f);
+                curl.quadraticTo(k.x - 2.5f, k.y - 1.6f, k.x - 0.5f, k.y - 8.5f);
+                g.setColour(Colours::white.withAlpha(0.30f));
+                g.strokePath(curl, PathStrokeType(0.9f));
+            }
+            Random dr(4141);   /* (dust caught along the edges) */
+            for (int i = 0; i < 18; i++) {
+                float t = dr.nextFloat();
+                int side = dr.nextInt(4);
+                Point<float> q = side == 0 ? Point<float>(st.getX() + t * st.getWidth(), st.getY()) : side == 1 ? Point<float>(st.getX() + t * st.getWidth(), st.getBottom())
+                               : side == 2 ? Point<float>(st.getX(), st.getY() + t * st.getHeight()) : Point<float>(st.getRight(), st.getY() + t * st.getHeight());
+                float sz = 0.5f + dr.nextFloat() * 0.9f;
+                g.setColour(Colour(0xffd8d4c8).withAlpha(0.15f + 0.25f * dr.nextFloat()));
+                g.fillEllipse(q.x - sz * 0.5f + (dr.nextFloat() - 0.5f) * 1.5f, q.y - sz * 0.5f + (dr.nextFloat() - 0.5f) * 1.5f, sz, sz);
+            }
+            /* the print: white, a hair warm, its ink worn thin in a few pin-holes */
+            g.setColour(Colour(0xfff1efe8));
+            g.fillPath(p);
+            Random wr(77);
+            for (int i = 0; i < 40; i++) {
+                float x = pb.getX() + wr.nextFloat() * pb.getWidth(), y = pb.getY() + wr.nextFloat() * pb.getHeight(), sz = 0.5f + wr.nextFloat() * 0.8f;
+                g.setColour(Colour(0xff26272b).withAlpha(0.6f));
+                if (p.contains(x, y)) g.fillEllipse(x, y, sz, sz);
             }
         } else {
             g.setColour(col::legend);

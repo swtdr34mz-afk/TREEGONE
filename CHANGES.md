@@ -7,7 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- [minor] New look: back to the original panel layout, made photo-real - matte black powder coat, maple cheeks, tall fluted knobs with a white dot, rubber keys lit from inside, the name stamped into the panel
+- [minor] New look: back to the original panel layout, made photo-real - matte black powder coat, maple cheeks, tall fluted knobs with a white dot, rubber keys lit from inside, the name on a vinyl sticker
 - One light colour for everything: keys, LEDs and displays glow cyan with a soft analogue bloom, the displays behind smoked glass
 - FILTER and AMPLIFIER laid out as on the hardware; the filter type is now on the FILTER title (click: next type, right click: types and SVF mode)
 - PROGRAMS, ARPEGGIATOR and the bottom row rearranged with more room; the media-player skin stays available under SKIN
