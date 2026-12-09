@@ -23,6 +23,7 @@
 #include "Dsp.h"
 #include "Fx.h"
 #include "Params.h"
+#include "swtd_vcm.h"
 
 namespace tg
 {
@@ -61,6 +62,7 @@ public:
     void host(bool playing, double ppq, double bpm, bool sync);
 
     void render(float *L, float *R, int n);
+    void setVcm(float amount);                   /* VCM 0..1: each voice its own fixed character (0: all alike) */
 
     void seqPlay(bool on);
     void seqRecord(bool on);
@@ -119,6 +121,8 @@ private:
     };
 
     Program prog;
+    swtd_vcm_card_t vcm[MAXV + 1];              /* VCM: a card per voice */
+    float vcmAmt = -1.0f;
     Voice V[MAXV + 1];                           /* the last: LOW SPLIT's voice */
     Fx fxA, fxB;
     int nVoices = 6, quality = 1;

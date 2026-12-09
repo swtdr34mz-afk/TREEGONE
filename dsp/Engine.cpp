@@ -102,6 +102,7 @@ Engine::Engine()
 void Engine::prepare(double sampleRate)
 {
     sr = (float)sampleRate;
+    if (vcmAmt < 0.0f) setVcm(0.0f);
     for (auto &v : V) {
         uint32_t s = v.seed;
         float ps = v.panSlot, vr[6];
@@ -955,7 +956,8 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
             v.dr[i] += (v.dt[i] - v.dr[i]) * kd;
     }
     float vdet = 0.22f * std::pow(vint, 1.3f);               /* (semitones at most) */
-    float tsc = 1.0f + 0.3f * vint * v.vr[4];
+    const swtd_vcm_card_t &vk = vcm[(int)(&v - V)];   /* VCM: this voice's card */
+    float tsc = (1.0f + 0.3f * vint * v.vr[4]) * vk.env;
 
     /* glide */
     if (v.gr > 0.0f) {
@@ -968,6 +970,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     const bool mpeOwn = mpe && v.ch >= 2;
     float bendS = ctl[0] * (float)P[P_PB_RANGE] + (mpeOwn ? v.mbend * 48.0f : 0.0f);
     float uni = v.uniDet * 0.01f;
+    bendS += vk.cents * 0.01f;
     float s1 = v.p + (float)(P[P_O1_OCT] - 2) * 12.0f + bendS + uni + v.dr[0] + vdet * v.vr[0];
     float s2 = v.p + (float)(P[P_O2_OCT] - 2) * 12.0f + pitchSemis(P[P_O2_PITCH]) + bendS - uni * 0.7f + v.dr[1] + vdet * v.vr[1];
     float k3 = P[P_O3_KEY] ? v.p : 60.0f;
@@ -1019,8 +1022,8 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     float famt = bip(P[P_F_ENV_AMT]) * 8.0f * (P[P_F_VEL] ? 0.25f + 0.75f * vel : 1.0f);
     float ktr = P[P_F_KEY] == 2 ? 1.0f : P[P_F_KEY] == 1 ? 0.5f : 0.0f;
     float cutOct = (float)P[P_CUTOFF] * (10.0f / 164.0f) + (mpeOwn ? v.mslide * 4.0f : 0.0f) + ktr * (v.p - 60.0f) / 12.0f + 0.35f * vint * v.vr[3] +
-                   (P[P_AT_FILT] ? 4.0f * at : 0.0f);
-    float reso = (float)P[P_RESO] / 255.0f;
+                   (P[P_AT_FILT] ? 4.0f * at : 0.0f) + vk.cutoff;
+    float reso = clampf((float)P[P_RESO] / 255.0f + vk.reso, 0.0f, 1.0f);
     /* FDBK <> DRIVE */
     int fd = P[P_FDBK_DRIVE];
     float fbAmt = fd < 127 ? (float)(127 - fd) / 127.0f : 0.0f, drive = fd > 127 ? (float)(fd - 127) / 127.0f : 0.0f;
@@ -1028,7 +1031,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     float avs = P[P_A_VEL] ? 0.15f + 0.85f * vel : 1.0f;
     if (P[P_AT_AMP])
         avs *= clampf(1.0f + at, 0.0f, 2.0f);
-    float pgm = (float)P[P_PGM_VOL] / 100.0f * VOICE_GAIN * (v.key == K_BASS ? v.gmul : 1.0f);
+    float pgm = (float)P[P_PGM_VOL] / 100.0f * VOICE_GAIN * (v.key == K_BASS ? v.gmul : 1.0f) * vk.level;
     if ((v.key == K_UNI || (v.key >= K_ARP && v.key != K_BASS && P[P_UNISON])) && uniN > 1)
         pgm *= 1.0f / std::sqrt((float)uniN);
     float pan = clampf(v.panSlot * (float)P[P_PAN_SPREAD] / 127.0f, -1.0f, 1.0f);
@@ -1410,4 +1413,12 @@ int Engine::voicesSounding() const
         n += v.on && v.ae.st != ES_IDLE;
     return n;
 }
+void Engine::setVcm(float amount)
+{
+    amount = amount < 0.0f ? 0.0f : amount > 1.0f ? 1.0f : amount;
+    if (amount == vcmAmt) return;
+    vcmAmt = amount;
+    swtd_vcm_make(vcm, MAXV + 1, 1, swtd_vcm_seed("treegone"), amount);
+}
+
 } // namespace tg

@@ -7,6 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- New: VCM (the program menu): every voice gets its own small, fixed character - a few cents off, a filter a little brighter or darker, a touch louder or quieter - like a real instrument built from voice cards. OFF by default, so existing sounds stay as they are
+- New: CLAP version in every download (Windows: put the .clap into C:\Program Files\Common Files\CLAP, Linux: ~/.clap; the Mac installer does it for you)
+<!-- no-announce -->
 
 ## 1.9.0
 - New look: back to the original panel layout, made photo-real - matte black powder coat, maple cheeks, tall fluted knobs with a white dot, rubber keys lit from inside, the name on a vinyl sticker

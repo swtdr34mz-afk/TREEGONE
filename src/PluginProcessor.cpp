@@ -33,6 +33,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout TreegoneProcessor::createLay
         juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) {
             return v <= 0.0001f ? juce::String("-inf") : juce::String(20.0f * std::log10(v * v * 2.0f), 1) + " dB";
         })));
+    /* VCM (not part of a sound: the instrument's own voice cards, for every sound; 0 = off) */
+    layout.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID{ "vcm", 1 }, "VCM", juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 0.0f,
+                                                           juce::AudioParameterFloatAttributes().withLabel("%")));
     return layout;
 }
 
@@ -446,6 +449,7 @@ void TreegoneProcessor::handleMidi(const juce::MidiMessage &m)
 void TreegoneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
 {
     juce::ScopedNoDenormals noDenormals;
+    if (auto *vcmp = apvts.getRawParameterValue("vcm")) engine.setVcm(vcmp->load() / 100.0f);   /* (VCM) */
     const int n = buffer.getNumSamples();
     float *L = buffer.getWritePointer(0), *R = buffer.getWritePointer(buffer.getNumChannels() > 1 ? 1 : 0);
 
