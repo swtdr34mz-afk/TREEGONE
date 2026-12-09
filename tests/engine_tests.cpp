@@ -613,6 +613,27 @@ int main(int argc, char **argv)
         }
         CHECK(bad == 0, "hw: %d factory values changed on the way to the Trigon and back", bad);   /* (the SVF is TREEGONE's own) */
     }
+    /* VCM: off = the sound as before; on = the voices differ, and the same voice sounds the same again */
+    {
+        auto grab = [](float amt) {
+            auto w = std::make_unique<Engine>();
+            w->prepare(48000.0);
+            w->setVcm(amt);
+            w->setProgram(FACTORY[0]);
+            w->noteOn(60, 0.8f);
+            w->noteOn(64, 0.8f);
+            w->noteOn(67, 0.8f);
+            std::vector<float> L(24000), R(24000);
+            for (int i = 0; i < 24000; i += 256) w->render(L.data() + i, R.data() + i, std::min(256, 24000 - i));
+            return L;
+        };
+        auto a = grab(0.0f), b = grab(1.0f), c = grab(1.0f);
+        double d1 = 0, d2 = 0;
+        for (size_t i = 0; i < a.size(); i++) { d1 += std::fabs(a[i] - b[i]); d2 += std::fabs(b[i] - c[i]); }
+        std::printf("  VCM: off vs on %.3f, on vs on again %.6f\n", d1, d2);
+        CHECK(d1 > 0.5, "VCM on must change the sound");
+        CHECK(d2 == 0.0, "VCM must be repeatable");
+    }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }
