@@ -44,7 +44,7 @@ void seq(Program &p, std::initializer_list<int> notes, int vel = 100)
 constexpr int FIFTH = 254, BEAT = 193, BEAT_DN = 183;
 
 struct Bank {
-    Program p[NFACTORY];
+    Program p[NSIGNATURE + 24];
     Bank()
     {
         int i = 0;
@@ -284,7 +284,29 @@ const Bank &bank()
     static const Bank b;
     return b;
 }
+/* the three to learn from: TITAN ENSEMBLE (pad), CRIMSON BRASS (poly), MOLTEN CORE (bass); the rest to LEGACY */
+struct Split {
+    Program f[NFACTORY], l[NLEGACY];
+    Split()
+    {
+        programInit(f[0]);
+        std::snprintf(f[0].name, NAME_LEN, "Init Patch");
+        const int pick[3] = {0, 3, 1};
+        for (int k = 0; k < 3; k++)
+            f[k + 1] = bank().p[pick[k]];
+        int n = 0;
+        for (int i = 0; i < NSIGNATURE + 24; i++)
+            if (i != 0 && i != 3 && i != 1)
+                l[n++] = bank().p[i];
+    }
+};
+const Split &split()
+{
+    static const Split s;
+    return s;
+}
 } // namespace
 
-const Program *const FACTORY = bank().p;
+const Program *const FACTORY = split().f;
+const Program *const LEGACY = split().l;
 } // namespace tg

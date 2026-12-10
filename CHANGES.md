@@ -7,7 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- [minor] SIGNATURE: 10 new programs at the top of the list, made to start a track and to answer velocity, pressure and the wheel: TITAN ENSEMBLE, MOLTEN CORE, GRAVITY LEAD, CRIMSON BRASS, POLYMOD GLASS, SVF HAZE, ACID ENGINE, FEEDBACK MONSTER, NIGHT DRIVE, DEEP SPACE STRINGS. The earlier programs follow from 11.
+- [minor] A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - TITAN ENSEMBLE (pad), CRIMSON BRASS (poly) and MOLTEN CORE (bass). TREEGONE is an instrument to learn, not a preset dispenser
+- Already had TREEGONE? Your own programs stay right where they are, and the old factory programs (plus seven more new SIGNATURE sounds) are kept for you in Programs/Legacy
+- New players get a short welcome card on the first start: start from INIT, learn from the SIGNATURE sounds, share your best sound on Discord - the Preset of the Month ships in the next update
 - Reverb: ROOM, HALL and PLATE run on a new tank - dense, wide and smooth, no more springy, metallic ring. SPRING stays a spring.
 
 ## 1.9.1

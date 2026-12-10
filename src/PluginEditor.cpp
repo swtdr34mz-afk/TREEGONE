@@ -2068,10 +2068,27 @@ TreegoneEditor::TreegoneEditor(TreegoneProcessor &p) : AudioProcessorEditor(&p),
         if (auto *k = dynamic_cast<Knob *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Btn *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Leds *>(&c)) f = k->tip();
         return f;
     });
+    if (welcome::pending("TREEGONE")) {
+        welcome::Card::Info wi;
+        wi.plugin = "TREEGONE";
+        wi.title = "TREEGONE";
+        wi.glow = rvui::col::accent;
+        for (int i = 1; i < tg::NFACTORY && i <= 3; i++)
+            { juce::String n(tg::FACTORY[i].name); wi.signature.add(n.startsWith("SIG ") ? n.substring(4) : n); }
+        welcomeCard = std::make_unique<welcome::Card>(wi);
+        welcomeCard->onClose = [sp = juce::Component::SafePointer<TreegoneEditor>(this)] {
+            if (sp != nullptr)
+                sp->welcomeCard.reset();
+        };
+        addAndMakeVisible(*welcomeCard);
+        welcomeCard->setBounds(getLocalBounds());
+    }
 }
 
 void TreegoneEditor::resized()
 {
+    if (welcomeCard != nullptr)
+        welcomeCard->setBounds(getLocalBounds());
     help.place(0.946f, 0.957f, 0.011f);
     float s = (float)getWidth() / (float)TreegonePanel::W;
     zoom.resized();                          /* (the panel\'s scale, or the zoomed section\'s) */
