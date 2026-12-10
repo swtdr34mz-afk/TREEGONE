@@ -23,7 +23,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 NAME = "TREEGONE"
-ENGINE = ["dsp/Engine.cpp", "dsp/Engine.h", "dsp/swtd_vcm.h", "dsp/Params.cpp", "dsp/Params.h", "dsp/Presets.cpp", "dsp/Presets.h",
+ENGINE = ["dsp/Engine.cpp", "dsp/Engine.h", "dsp/swtd_vcm.h", "dsp/swtd_hall.h", "dsp/Params.cpp", "dsp/Params.h", "dsp/Presets.cpp", "dsp/Presets.h",
           "dsp/Dsp.h", "dsp/Fx.h"]
 
 
