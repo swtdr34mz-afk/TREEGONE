@@ -7,6 +7,10 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- [minor] A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - TITAN ENSEMBLE (pad), CRIMSON BRASS (poly) and MOLTEN CORE (bass). TREEGONE is an instrument to learn, not a preset dispenser
+- Already had TREEGONE? Your own programs stay right where they are, and the old factory programs (plus seven more new SIGNATURE sounds) are kept for you in Programs/Legacy
+- New players get a short welcome card on the first start: start from INIT, learn from the SIGNATURE sounds, share your best sound on Discord - the Preset of the Month ships in the next update
+- Reverb: ROOM, HALL and PLATE run on a new tank - dense, wide and smooth, no more springy, metallic ring. SPRING stays a spring.
 
 ## 1.9.1
 - New: VCM (the program menu): every voice gets its own small, fixed character - a few cents off, a filter a little brighter or darker, a touch louder or quieter - like a real instrument built from voice cards. OFF by default, so existing sounds stay as they are

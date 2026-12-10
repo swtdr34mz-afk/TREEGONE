@@ -11,6 +11,7 @@
 #pragma once
 #include "Dsp.h"
 #include "Params.h"
+#include "swtd_hall.h"
 #include <algorithm>
 #include <vector>
 
@@ -32,10 +33,7 @@ public:
             mdN <<= 1;
         md[0].assign((size_t)mdN, 0.0f);
         md[1].assign((size_t)mdN, 0.0f);
-        for (int i = 0; i < 8; i++)
-            rvLine[i].assign((size_t)((int)(RV_LEN[i] * sr / 44100.0f * 2.4f) + 8), 0.0f);
-        for (int i = 0; i < 6; i++)
-            rvAp[i].assign((size_t)((int)(RV_AP[i] * sr / 44100.0f * 1.5f) + 4), 0.0f);
+        hall.prepare(sr, 1.4f);
         preN = 1;
         while (preN < (int)(sr * 0.08f))
             preN <<= 1;
@@ -50,16 +48,10 @@ public:
             std::fill(b.begin(), b.end(), 0.0f);
         for (auto &b : md)
             std::fill(b.begin(), b.end(), 0.0f);
-        for (auto &b : rvLine)
-            std::fill(b.begin(), b.end(), 0.0f);
-        for (auto &b : rvAp)
-            std::fill(b.begin(), b.end(), 0.0f);
+        hall.clear();
         for (auto &b : spLine)
             std::fill(b.begin(), b.end(), 0.0f);
         std::fill(pre.begin(), pre.end(), 0.0f);
-        std::memset(rvW, 0, sizeof rvW);
-        std::memset(rvApW, 0, sizeof rvApW);
-        std::memset(rvLp, 0, sizeof rvLp);
         rvHp = 0.0f;
         std::memset(ph12, 0, sizeof ph12);
         std::memset(bbdLp, 0, sizeof bbdLp);
@@ -155,13 +147,10 @@ public:
             for (auto &v : ph12[c])
                 v = flushDn(v);
         }
-        for (float &v : rvLp)
-            v = flushDn(v);
+        hall.flush();
     }
 
 private:
-    static constexpr float RV_LEN[8] = {1557, 1617, 1491, 1422, 1277, 1356, 1188, 1116};
-    static constexpr float RV_AP[6] = {142, 107, 379, 277, 211, 163};
     static constexpr float DIV_BEATS[NFXDIV] = {4.0f, 2.0f, 1.5f, 1.0f, 0.75f, 2.0f / 3.0f, 0.5f, 1.0f / 3.0f, 0.25f};
 
     float sr = 44100.0f;
@@ -170,10 +159,10 @@ private:
     float tMix = 0, tP1 = 0, tP2 = 0, sMix = 0, sP1 = 0, sP2 = 0, xf = 0, bpm = 120, trackHz = 0, tail = 0;
     float dlTime = 0.3f;
 
-    std::vector<float> dl[2], md[2], rvLine[8], rvAp[6], pre, spLine[2];
+    std::vector<float> dl[2], md[2], pre, spLine[2];
+    swtd::Hall hall;
     int dlN = 1, dlW = 0, mdN = 1, mdW = 0, preN = 1, preW = 0;
-    int rvW[8] = {}, rvApW[6] = {}, spW[2] = {};
-    float rvLp[8] = {}, rvMph[8] = {};
+    int spW[2] = {};
     float rvHp = 0.0f, lfoPh = 0.0f, ph12[2][12] = {}, fbS[2] = {}, bbdLp[2] = {}, bbdWob = 0.0f, ringPh = 0.0f;
     float spAp[2][16] = {}, spLp[2] = {}, spHp[2] = {};
     uint32_t seed = 0x13579BDFu;
@@ -204,60 +193,20 @@ private:
         }
         return 0.004f + std::pow(sP1 / 255.0f, 1.3f) * (maxT - 0.004f);
     }
-    /* the reverbs: eight lines with a Householder mix, damped (TONE), gently moving; size and diffusion per room */
+    /* the reverbs: the shared hall tank (swtd_hall.h) at three sizes, damped (TONE), with a pre-delay */
     void reverb(float x0, float x1, float &yl, float &yr, float size, float tMin, float tMax, float diff, float preS, float bright)
     {
         const float isr = 1.0f / sr;
         float t60 = tMin + std::pow(sP1 / 255.0f, 1.6f) * (tMax - tMin);
         /* TONE: the damping, from dark to bright (the middle about 4 kHz in a hall) */
         float damp = (700.0f + bright) * std::exp2(sP2 / 127.0f * 3.6f);
-        float kd = 1.0f - std::exp(-2.0f * PI * minf(damp, 0.45f * sr) * isr);
         /* the input's lows taken out (160 Hz): no mud under the dry */
         float in0 = 0.3f * (x0 + x1);
         rvHp += (in0 - rvHp) * (1.0f - std::exp(-2.0f * PI * 160.0f * isr));
         float in = in0 - rvHp;
-        /* the pre-delay */
-        pre[(size_t)preW] = in;
-        in = rd(pre, preN, preW, maxf(1.0f, preS * sr));
-        preW = (preW + 1) & (preN - 1);
-        for (int i = 0; i < 6; i++) {                        /* input diffusion */
-            auto &b = rvAp[i];
-            int N = (int)b.size(), w = rvApW[i];
-            float z = b[(size_t)w], y = -diff * in + z;
-            b[(size_t)w] = in + diff * y;
-            rvApW[i] = (w + 1) % N;
-            in = y;
-        }
-        float o[8], sum = 0.0f;
-        for (int i = 0; i < 8; i++) {
-            auto &b = rvLine[i];
-            int N = (int)b.size();
-            rvMph[i] += (0.25f + 0.06f * (float)i) * isr;
-            if (rvMph[i] >= 1.0f)
-                rvMph[i] -= 1.0f;
-            float len = RV_LEN[i] * sr / 44100.0f * size;
-            float d = minf(len + 5.0f * std::sin(2.0f * PI * rvMph[i]), (float)N - 3.0f);
-            float p = (float)rvW[i] - d;
-            while (p < 0.0f)
-                p += (float)N;
-            int i0 = (int)p;
-            float f = p - (float)i0, a = b[(size_t)(i0 % N)], c = b[(size_t)((i0 + 1) % N)];
-            float y = a + (c - a) * f;
-            float g = std::pow(10.0f, -3.0f * (d / sr) / t60);
-            rvLp[i] += (y - rvLp[i]) * kd;
-            o[i] = rvLp[i] * g;
-            sum += o[i];
-        }
-        sum *= 0.25f;
-        for (int i = 0; i < 8; i++) {
-            auto &b = rvLine[i];
-            int N = (int)b.size();
-            float v = o[i] - sum + ((i & 1) ? in : in * 0.9f);
-            b[(size_t)rvW[i]] = v > 3.0f ? 3.0f : v < -3.0f ? -3.0f : v;
-            rvW[i] = (rvW[i] + 1) % N;
-        }
-        yl = 0.5f * (o[0] + o[2] + o[4] + o[6]);
-        yr = 0.5f * (o[1] + o[3] + o[5] + o[7]);
+        /* the tank (swtd_hall.h, Dattorro's figure-eight): dense, wide, no metallic ring; SIZE per room */
+        (void)diff;
+        hall.run(1.6f * in, t60, minf(damp, 0.45f * sr), yl, yr, size < 0.7f ? 0.6f : size < 1.0f ? 1.0f : 1.35f, preS);
     }
 
     void run(float x0, float x1, float &yl, float &yr)

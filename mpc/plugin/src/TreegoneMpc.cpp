@@ -31,6 +31,9 @@
 
 namespace {
 using namespace tg;
+/* the MPC keeps no program folder: it lists the factory (INIT PATCH + three SIGNATURE sounds) and then the Legacy ones */
+constexpr int MPC_N = NFACTORY + NLEGACY;
+const Program &mpcProgram(int k) { return k < NFACTORY ? FACTORY[k] : LEGACY[k - NFACTORY]; }
 
 enum {
     kVolume = 0,
@@ -91,17 +94,17 @@ public:
         addParam(mpc::choiceParam("fxedit", "FX Edit", {"A", "B"}, 0));
 
         /* the factory programs: VOLUME and the sound; VOICES, QUALITY and HOLD they leave as they are */
-        for (int k = 0; k < NFACTORY; k++) {
+        for (int k = 0; k < MPC_N; k++) {
             /* (the list stops before VOICES, QUALITY and HOLD: they stay as they are; the split's parameters, after
              * them, are set in reset() when the program changes) */
             std::vector<float> v((size_t)kVoices, 0.0f);
             v[kVolume] = 0.7f;
             for (int p = 0; p < NPARAM_V1; p++) {
-                int val = p == P_SEQ_ON ? 0 : FACTORY[k].p[p];   /* (the sequencer waits for PLAY) */
+                int val = p == P_SEQ_ON ? 0 : mpcProgram(k).p[p];   /* (the sequencer waits for PLAY) */
                 const ParamDef &d = PARAMS[p];
                 v[(size_t)indexOf(p)] = (float)(stepped(d) ? val - d.lo : val);
             }
-            addProgram(FACTORY[k].name, v);
+            addProgram(mpcProgram(k).name, v);
         }
         engine.prepare(44100.0);         // (the MPC's rate: made here, on the UI thread, never in process)
         rate = 44100.0;
@@ -127,14 +130,14 @@ public:
             lastProgram = currentProgram();
         } else if (currentProgram() != lastProgram) {
             int k = currentProgram();
-            if (k >= 0 && k < NFACTORY) {
+            if (k >= 0 && k < MPC_N) {
                 for (int p = NPARAM_V1; p < NPARAM; p++) {
                     const ParamDef &d = PARAMS[p];
-                    set(indexOf(p), (float)(stepped(d) ? FACTORY[k].p[p] - d.lo : FACTORY[k].p[p]));
+                    set(indexOf(p), (float)(stepped(d) ? mpcProgram(k).p[p] - d.lo : mpcProgram(k).p[p]));
                 }
-                cur.seq = FACTORY[k].seq;
-                std::memcpy(cur.chord, FACTORY[k].chord, sizeof cur.chord);
-                std::memcpy(cur.name, FACTORY[k].name, sizeof cur.name);
+                cur.seq = mpcProgram(k).seq;
+                std::memcpy(cur.chord, mpcProgram(k).chord, sizeof cur.chord);
+                std::memcpy(cur.name, mpcProgram(k).name, sizeof cur.name);
             }
             lastProgram = k;
         }

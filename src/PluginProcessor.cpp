@@ -2,6 +2,8 @@
  * Copyright (C) 2026 swtdr34mz (TREEGONE) */
 #include "PluginProcessor.h"
 #include "PanelDialog.h"
+#include "SwtdWelcome.h"
+#include "WindowSize.h"
 #include "PluginEditor.h"
 #include "Sysex.h"
 #include "BinaryData.h"
@@ -46,6 +48,7 @@ TreegoneProcessor::TreegoneProcessor()
     for (int p = 0; p < NPARAM; p++)
         params[p] = apvts.getParameter(PARAMS[p].id);
     loadImported();
+    keepLegacyBank();
     loadUserPrograms();
     live = FACTORY[0];
     applyProgram(FACTORY[0], true);
@@ -345,11 +348,35 @@ void TreegoneProcessor::clearImported()
     updateHostDisplay(ChangeDetails().withProgramChanged(true));
 }
 
+/* the factory is now the INIT PATCH and three SIGNATURE sounds; a player who had TREEGONE before keeps the rest,
+ * written once as their own programs into Programs/Legacy (new players start without it). Their own programs are
+ * never touched. */
+void TreegoneProcessor::keepLegacyBank()
+{
+    bool usedBefore = winsize::file("TREEGONE").existsAsFile() || pdlg::docsOrAppData().getChildFile("TREEGONE").isDirectory();
+    if (!welcome::firstRun("TREEGONE", usedBefore))
+        return;
+    auto folder = programFolder().getChildFile("Legacy");
+    if (!folder.createDirectory())
+        return;
+    for (int i = 0; i < NLEGACY; i++) {
+        juce::XmlElement x("TREEGONEPROGRAM");
+        programToXml(LEGACY[i], x);
+        auto f = folder.getChildFile(juce::String(i + 1).paddedLeft('0', 3) + " "
+                                     + juce::File::createLegalFileName(juce::String(LEGACY[i].name)) + ".treegone");
+        if (!f.existsAsFile())
+            x.writeTo(f);
+    }
+}
+
 void TreegoneProcessor::loadUserPrograms()
 {
     userPrograms.clear();
     auto files = programFolder().findChildFiles(juce::File::findFiles, false, "*.treegone");
     files.sort();
+    auto old = programFolder().getChildFile("Legacy").findChildFiles(juce::File::findFiles, false, "*.treegone");
+    old.sort();
+    files.addArray(old);   /* (the old bank after the player's own) */
     for (auto &f : files)
         if (auto xml = juce::XmlDocument::parse(f))
             if (xml->hasTagName("TREEGONEPROGRAM")) {
