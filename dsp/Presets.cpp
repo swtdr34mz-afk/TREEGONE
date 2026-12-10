@@ -61,11 +61,11 @@ struct Bank {
                                          {P_LFO_AMT, 30}, {P_LFO_FILT, 1}, {P_FXA_TYPE, FX_CHORUS}, {P_FXA_MIX, 40}, {P_FXA_P1, 30},
                                          {P_FXA_P2, 80}, {P_FXB_TYPE, FX_HALL}, {P_FXB_MIX, 34}, {P_FXB_P1, 160}, {P_FXB_P2, 50}});
         /* MOLTEN CORE: the ladder's bass at full weight - a saw, a beating pulse and a triangle sub, two voices in
-           unison, a resonant snap, real drive; mono, gliding when you slur, pressure opens the filter */
+           unison, a soft onset and a filter that stays open (no pluck), real drive; mono, gliding when you slur, pressure opens the filter */
         p[i++] = make("MOLTEN CORE", {{P_PGM_VOL, 21}, {P_O1_OCT, 1}, {P_O1_LEVEL, 127}, {P_O2_OCT, 1}, {P_O2_SAW, 0}, {P_O2_PULSE, 1},
                                       {P_O2_PW, 90}, {P_O2_LEVEL, 110}, {P_O2_PITCH, BEAT}, {P_O3_OCT, 1}, {P_O3_SAW, 0},
-                                      {P_O3_TRI, 1}, {P_O3_LEVEL, 90}, {P_CUTOFF, 30}, {P_RESO, 110}, {P_F_ENV_AMT, 212},
-                                      {P_F_DEC, 66}, {P_F_SUS, 20}, {P_F_REL, 50}, {P_A_DEC, 80}, {P_A_SUS, 110}, {P_A_REL, 40},
+                                      {P_O3_TRI, 1}, {P_O3_LEVEL, 90}, {P_CUTOFF, 52}, {P_RESO, 78}, {P_F_ENV_AMT, 172},
+                                      {P_F_ATT, 10}, {P_F_DEC, 92}, {P_F_SUS, 72}, {P_F_REL, 50}, {P_A_ATT, 14}, {P_A_DEC, 80}, {P_A_SUS, 118}, {P_A_REL, 40},
                                       {P_F_KEY, 1}, {P_FDBK_DRIVE, 210}, {P_DISTORTION, 40}, {P_UNISON, 1}, {P_UNI_VOICES, 1},
                                       {P_UNI_DETUNE, 3}, {P_KEY_MODE, KM_LAST}, {P_GLIDE, 1}, {P_GLIDE_RATE, 40},
                                       {P_GLIDE_MODE, GM_RATE_LEGATO}, {P_AT_AMT, 190}, {P_AT_FILT, 1}, {P_VINTAGE, 20},
