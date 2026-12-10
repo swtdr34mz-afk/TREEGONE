@@ -191,7 +191,7 @@ int main(int argc, char **argv)
 
     /* unison and the chord memory, 12 voices, the arp, the sequencer, odd buffer sizes */
     {
-        Program p = FACTORY[0];
+        Program p = FACTORY[NSIGNATURE + 0];
         p.p[P_UNISON] = 1;
         p.p[P_UNI_VOICES] = 6;
         p.chord[0] = 0;
@@ -209,7 +209,7 @@ int main(int argc, char **argv)
         s = play(e, 48000.0, {60, 64, 67, 71, 72, 76, 79, 83}, 2.0f, 1.5f, 1);
         CHECK(s.finite && s.peak > 0.02f, "arp");
         e.setVoices(6);
-        e.setProgram(FACTORY[11]);
+        e.setProgram(FACTORY[NSIGNATURE + 11]);
         e.seqPlay(true);
         s = play(e, 48000.0, {}, 2.0f, 2.0f, 333);
         CHECK(s.finite && s.peak > 0.02f, "sequencer: %f", s.peak);
@@ -219,7 +219,7 @@ int main(int argc, char **argv)
     /* LOW SPLIT: under the split point one more voice (mono, its octave), the six above as before; legato glide; off
      * lets it go */
     {
-        Program p = FACTORY[0];
+        Program p = FACTORY[NSIGNATURE + 0];
         p.p[P_SPLIT_ON] = 1;
         p.p[P_SPLIT_POINT] = 48;
         p.p[P_SPLIT_OCT] = 1;
@@ -291,7 +291,7 @@ int main(int argc, char **argv)
     {
         e.prepare(48000.0);
         e.setQuality(1);
-        e.setProgram(FACTORY[0]);
+        e.setProgram(FACTORY[NSIGNATURE + 0]);
         auto t0 = std::chrono::steady_clock::now();
         play(e, 48000.0, {48, 52, 55, 60, 64, 67}, 10.0f, 9.0f);
         double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -523,7 +523,7 @@ int main(int argc, char **argv)
         for (const auto &ev : evs) {
             Engine e;
             e.prepare(48000.0);
-            Program p = FACTORY[0];
+            Program p = FACTORY[NSIGNATURE + 0];
             PSET(p, ev.p, ev.from);
             if (ev.p == P_FXA_TYPE) PSET(p, P_FX_ON, 1);
             if (ev.p == P_FX_ON || ev.p == P_FXA_TYPE) { PSET(p, P_FXA_MIX, 100); PSET(p, P_FXA_TYPE, FX_CHORUS); }
@@ -562,7 +562,7 @@ int main(int argc, char **argv)
     {
         auto render = [&](bool mpe, int bendCh, int slideCh) {
             Engine e;
-            e.prepare(48000.0); e.setProgram(FACTORY[0]); e.host(false, 0.0, 120.0, false);
+            e.prepare(48000.0); e.setProgram(FACTORY[NSIGNATURE + 0]); e.host(false, 0.0, 120.0, false);
             e.setMpe(mpe);
             e.noteChannel(3);
             e.noteOn(60, 0.8f);
@@ -619,7 +619,7 @@ int main(int argc, char **argv)
             auto w = std::make_unique<Engine>();
             w->prepare(48000.0);
             w->setVcm(amt);
-            w->setProgram(FACTORY[0]);
+            w->setProgram(FACTORY[NSIGNATURE + 0]);
             w->noteOn(60, 0.8f);
             w->noteOn(64, 0.8f);
             w->noteOn(67, 0.8f);

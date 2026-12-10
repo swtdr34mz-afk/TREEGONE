@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- [minor] SIGNATURE: 10 new programs at the top of the list, made to start a track and to answer velocity, pressure and the wheel: TITAN ENSEMBLE, MOLTEN CORE, GRAVITY LEAD, CRIMSON BRASS, POLYMOD GLASS, SVF HAZE, ACID ENGINE, FEEDBACK MONSTER, NIGHT DRIVE, DEEP SPACE STRINGS. The earlier programs follow from 11.
+- Reverb: ROOM, HALL and PLATE run on a new tank - dense, wide and smooth, no more springy, metallic ring. SPRING stays a spring.
 
 ## 1.9.1
 - New: VCM (the program menu): every voice gets its own small, fixed character - a few cents off, a filter a little brighter or darker, a touch louder or quieter - like a real instrument built from voice cards. OFF by default, so existing sounds stay as they are

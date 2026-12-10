@@ -48,6 +48,100 @@ struct Bank {
     Bank()
     {
         int i = 0;
+        /* SIGNATURE: ten programs made to start a track - the Trigon's three oscillators, its ladder, OTA and SVF,
+         * the feedback and the drive played to their strengths, two effects placed with intent, and every one
+         * answering the hands (velocity, pressure, the wheel) */
+        /* TITAN ENSEMBLE: three saws (one an octave down) through the ladder, a filter that swells open over most of a
+           second and settles, driven; slow movement in the cutoff, a chorus and a hall. Pressure opens it further */
+        p[i++] = make("TITAN ENSEMBLE", {{P_PGM_VOL, 56}, {P_O1_LEVEL, 120}, {P_O2_LEVEL, 110}, {P_O2_PITCH, BEAT}, {P_O3_LEVEL, 100},
+                                         {P_O3_OCT, 2}, {P_O3_PITCH, BEAT_DN}, {P_CUTOFF, 44}, {P_RESO, 40}, {P_F_ENV_AMT, 200},
+                                         {P_F_ATT, 84}, {P_F_DEC, 100}, {P_F_SUS, 70}, {P_F_REL, 96}, {P_A_ATT, 64}, {P_A_DEC, 100},
+                                         {P_A_SUS, 127}, {P_A_REL, 98}, {P_F_KEY, 1}, {P_FDBK_DRIVE, 170}, {P_DISTORTION, 18},
+                                         {P_VINTAGE, 40}, {P_PAN_SPREAD, 100}, {P_AT_AMT, 190}, {P_AT_FILT, 1}, {P_LFO_FREQ, 70},
+                                         {P_LFO_AMT, 30}, {P_LFO_FILT, 1}, {P_FXA_TYPE, FX_CHORUS}, {P_FXA_MIX, 40}, {P_FXA_P1, 30},
+                                         {P_FXA_P2, 80}, {P_FXB_TYPE, FX_HALL}, {P_FXB_MIX, 34}, {P_FXB_P1, 160}, {P_FXB_P2, 50}});
+        /* MOLTEN CORE: the ladder's bass at full weight - a saw, a beating pulse and a triangle sub, two voices in
+           unison, a resonant snap, real drive; mono, gliding when you slur, pressure opens the filter */
+        p[i++] = make("MOLTEN CORE", {{P_PGM_VOL, 21}, {P_O1_OCT, 1}, {P_O1_LEVEL, 127}, {P_O2_OCT, 1}, {P_O2_SAW, 0}, {P_O2_PULSE, 1},
+                                      {P_O2_PW, 90}, {P_O2_LEVEL, 110}, {P_O2_PITCH, BEAT}, {P_O3_OCT, 1}, {P_O3_SAW, 0},
+                                      {P_O3_TRI, 1}, {P_O3_LEVEL, 90}, {P_CUTOFF, 30}, {P_RESO, 110}, {P_F_ENV_AMT, 212},
+                                      {P_F_DEC, 66}, {P_F_SUS, 20}, {P_F_REL, 50}, {P_A_DEC, 80}, {P_A_SUS, 110}, {P_A_REL, 40},
+                                      {P_F_KEY, 1}, {P_FDBK_DRIVE, 210}, {P_DISTORTION, 40}, {P_UNISON, 1}, {P_UNI_VOICES, 1},
+                                      {P_UNI_DETUNE, 3}, {P_KEY_MODE, KM_LAST}, {P_GLIDE, 1}, {P_GLIDE_RATE, 40},
+                                      {P_GLIDE_MODE, GM_RATE_LEGATO}, {P_AT_AMT, 190}, {P_AT_FILT, 1}, {P_VINTAGE, 20},
+                                      {P_FXB_TYPE, FX_ROOM}, {P_FXB_MIX, 10}, {P_FXB_P1, 80}, {P_FXB_P2, 50}});
+        /* GRAVITY LEAD: the classic three-oscillator lead, one an octave down, three voices in unison, the ladder
+           singing, overdriven; legato glide, a dotted BBD echo into a plate; pressure brings in the vibrato */
+        p[i++] = make("GRAVITY LEAD", {{P_PGM_VOL, 36}, {P_O1_LEVEL, 120}, {P_O2_LEVEL, 115}, {P_O2_PITCH, 194}, {P_O3_LEVEL, 90}, {P_O3_OCT, 2},
+                                       {P_CUTOFF, 62}, {P_RESO, 90}, {P_F_ENV_AMT, 190}, {P_F_ATT, 20}, {P_F_DEC, 80}, {P_F_SUS, 70},
+                                       {P_A_ATT, 8}, {P_A_SUS, 127}, {P_A_REL, 50}, {P_F_KEY, 1}, {P_FDBK_DRIVE, 180},
+                                       {P_DISTORTION, 24}, {P_UNISON, 1}, {P_UNI_VOICES, 2}, {P_UNI_DETUNE, 3}, {P_GLIDE, 1},
+                                       {P_GLIDE_RATE, 45}, {P_GLIDE_MODE, GM_RATE_LEGATO}, {P_KEY_MODE, KM_LAST}, {P_LFO_FREQ, 128},
+                                       {P_LFO_F1, 1}, {P_LFO_F2, 1}, {P_LFO_F3, 1}, {P_AT_AMT, 200}, {P_AT_LFO, 1}, {P_VINTAGE, 24},
+                                       {P_FXA_TYPE, FX_BBD}, {P_FXA_MIX, 26}, {P_FXA_SYNC, 1}, {P_FXA_DIV, 4}, {P_FXA_P2, 50},
+                                       {P_FXB_TYPE, FX_PLATE}, {P_FXB_MIX, 22}, {P_FXB_P1, 120}, {P_FXB_P2, 60}});
+        /* CRIMSON BRASS: brass with a bite - three saws, a quick swell, the filter envelope blipping osc 2's pitch (poly
+           mod), drive and a touch of distortion; a hall behind; pressure opens the filter */
+        p[i++] = make("CRIMSON BRASS", {{P_PGM_VOL, 30}, {P_O1_LEVEL, 120}, {P_O2_LEVEL, 110}, {P_O2_PITCH, 195}, {P_O3_LEVEL, 70}, {P_O3_OCT, 2},
+                                        {P_CUTOFF, 40}, {P_RESO, 20}, {P_F_ENV_AMT, 214}, {P_F_ATT, 62}, {P_F_DEC, 86}, {P_F_SUS, 60},
+                                        {P_F_REL, 70}, {P_A_ATT, 40}, {P_A_SUS, 120}, {P_A_REL, 66}, {P_F_KEY, 1},
+                                        {P_FDBK_DRIVE, 160}, {P_DISTORTION, 30}, {P_VINTAGE, 30}, {P_PAN_SPREAD, 70},
+                                        {P_PM_FENV, 150}, {P_PM_F2, 1}, {P_AT_AMT, 190}, {P_AT_FILT, 1},
+                                        {P_FXB_TYPE, FX_HALL}, {P_FXB_MIX, 24}, {P_FXB_P1, 110}, {P_FXB_P2, 50}});
+        /* POLYMOD GLASS: osc 3 two octaves up frequency-modulating a triangle (poly mod) - a struck, glassy tone that
+           rings out, a soft saw an octave up for air, the filter following the keys; a dotted echo into a plate */
+        p[i++] = make("POLYMOD GLASS", {{P_PGM_VOL, 127}, {P_O1_SAW, 0}, {P_O1_TRI, 1}, {P_O1_LEVEL, 127}, {P_O2_OCT, 3}, {P_O2_LEVEL, 80},
+                                        {P_O3_SAW, 0}, {P_O3_TRI, 1}, {P_O3_OCT, 5}, {P_O3_LEVEL, 30}, {P_PM_OSC3, 146}, {P_PM_F1, 1},
+                                        {P_CUTOFF, 80}, {P_RESO, 0}, {P_F_ENV_AMT, 184}, {P_FDBK_DRIVE, 150}, {P_F_DEC, 80}, {P_F_SUS, 0}, {P_F_KEY, 2},
+                                        {P_A_DEC, 100}, {P_A_SUS, 0}, {P_A_REL, 90}, {P_VINTAGE, 20}, {P_PAN_SPREAD, 110},
+                                        {P_FXA_TYPE, FX_DDL}, {P_FXA_MIX, 30}, {P_FXA_SYNC, 1}, {P_FXA_DIV, 4}, {P_FXA_P2, 55},
+                                        {P_FXB_TYPE, FX_PLATE}, {P_FXB_MIX, 30}, {P_FXB_P1, 150}, {P_FXB_P2, 60}});
+        /* SVF HAZE: the state-variable filter between low- and band-pass, resonant, wandering on a slow LFO that also
+           moves osc 2's pulse; a breath of noise, a slow swell, a chorus and a long hall */
+        p[i++] = make("SVF HAZE", {{P_PGM_VOL, 127}, {P_F_TYPE, FT_SVF}, {P_SVF_MODE, 22}, {P_O2_SAW, 0}, {P_O2_PULSE, 1}, {P_O2_PW, 60},
+                                   {P_O2_LEVEL, 110}, {P_O2_PITCH, 195}, {P_O3_LEVEL, 60}, {P_O3_OCT, 4}, {P_O3_PITCH, BEAT_DN},
+                                   {P_NOISE, 20}, {P_FDBK_DRIVE, 150}, {P_CUTOFF, 70}, {P_RESO, 120}, {P_F_ENV_AMT, 170}, {P_F_ATT, 96}, {P_F_DEC, 104},
+                                   {P_F_SUS, 60}, {P_F_REL, 100}, {P_A_ATT, 90}, {P_A_SUS, 127}, {P_A_REL, 104}, {P_LFO_FREQ, 60},
+                                   {P_LFO_AMT, 70}, {P_LFO_FILT, 1}, {P_LFO_PW2, 1}, {P_VINTAGE, 50}, {P_PAN_SPREAD, 127},
+                                   {P_FXA_TYPE, FX_CHORUS}, {P_FXA_MIX, 46}, {P_FXA_P1, 20}, {P_FXA_P2, 100},
+                                   {P_FXB_TYPE, FX_HALL}, {P_FXB_MIX, 46}, {P_FXB_P1, 200}, {P_FXB_P2, 40}});
+        /* ACID ENGINE: hold a chord - the arpeggiator in sixteenths through the screaming OTA, a saw an octave down
+           underneath, overdriven and distorted, a clocked LFO opening the filter over the bar; a dotted echo */
+        p[i++] = make("ACID ENGINE", {{P_PGM_VOL, 63}, {P_ARP_ON, 1}, {P_ARP_MODE, AM_UPDOWN}, {P_ARP_OCT, 1}, {P_DIVIDE, DV_16}, {P_F_TYPE, FT_OTA},
+                                      {P_O2_OCT, 3}, {P_O2_SAW, 0}, {P_O2_PULSE, 1}, {P_O2_PW, 80}, {P_O2_LEVEL, 60}, {P_O3_OCT, 2},
+                                      {P_O3_LEVEL, 70}, {P_CUTOFF, 46}, {P_RESO, 200}, {P_F_ENV_AMT, 220}, {P_F_DEC, 64}, {P_F_SUS, 0},
+                                      {P_A_DEC, 74}, {P_A_SUS, 40}, {P_A_REL, 50}, {P_FDBK_DRIVE, 190}, {P_DISTORTION, 50},
+                                      {P_LFO_SYNC, 1}, {P_LFO_FREQ, 16}, {P_LFO_AMT, 60}, {P_LFO_FILT, 1}, {P_AT_AMT, 190},
+                                      {P_AT_FILT, 1}, {P_FXA_TYPE, FX_DDL}, {P_FXA_MIX, 30}, {P_FXA_SYNC, 1}, {P_FXA_DIV, 4},
+                                      {P_FXA_P2, 60}, {P_FXB_TYPE, FX_ROOM}, {P_FXB_MIX, 14}, {P_FXB_P1, 80}, {P_FXB_P2, 50}});
+        /* FEEDBACK MONSTER: the output fed back into the filter (the Trigon's growl), three oscillators low and wide,
+           distortion, a random LFO chewing the cutoff; a phaser and a hall - cinematic, alive; pressure snarls */
+        p[i++] = make("FEEDBACK MONSTER", {{P_PGM_VOL, 23}, {P_O1_OCT, 1}, {P_O1_LEVEL, 127}, {P_O2_LEVEL, 100}, {P_O2_PITCH, 196},
+                                           {P_O3_SAW, 0}, {P_O3_PULSE, 1}, {P_O3_OCT, 2}, {P_O3_LEVEL, 60}, {P_O3_PITCH, 180},
+                                           {P_FDBK_DRIVE, 24}, {P_CUTOFF, 50}, {P_RESO, 130}, {P_F_ENV_AMT, 180}, {P_F_ATT, 70},
+                                           {P_F_DEC, 100}, {P_F_SUS, 60}, {P_A_ATT, 50}, {P_A_SUS, 127}, {P_A_REL, 90},
+                                           {P_DISTORTION, 64}, {P_LFO_SHAPE, LS_RANDOM}, {P_LFO_FREQ, 90}, {P_LFO_AMT, 40},
+                                           {P_LFO_FILT, 1}, {P_AT_AMT, 210}, {P_AT_FILT, 1}, {P_VINTAGE, 60}, {P_PAN_SPREAD, 90},
+                                           {P_FXA_TYPE, FX_PHASER2}, {P_FXA_MIX, 24}, {P_FXA_P1, 20}, {P_FXA_P2, 80},
+                                           {P_FXB_TYPE, FX_HALL}, {P_FXB_MIX, 30}, {P_FXB_P1, 140}, {P_FXB_P2, 40}});
+        /* NIGHT DRIVE: synthwave chords - two beating saws and a thin pulse on top, a ladder pluck that leaves a body
+           ringing, a BBD echo in eighths-dotted and a hall */
+        p[i++] = make("NIGHT DRIVE", {{P_PGM_VOL, 115}, {P_O2_LEVEL, 110}, {P_O2_PITCH, 194}, {P_O3_SAW, 0}, {P_O3_PULSE, 1}, {P_O3_PW, 60},
+                                      {P_O3_OCT, 4}, {P_O3_LEVEL, 50}, {P_CUTOFF, 48}, {P_RESO, 50}, {P_F_ENV_AMT, 205},
+                                      {P_F_DEC, 78}, {P_F_SUS, 30}, {P_F_REL, 74}, {P_A_DEC, 92}, {P_A_SUS, 70}, {P_A_REL, 76},
+                                      {P_F_KEY, 1}, {P_FDBK_DRIVE, 150}, {P_VINTAGE, 30}, {P_PAN_SPREAD, 110},
+                                      {P_FXA_TYPE, FX_BBD}, {P_FXA_MIX, 34}, {P_FXA_SYNC, 1}, {P_FXA_DIV, 4}, {P_FXA_P2, 56},
+                                      {P_FXB_TYPE, FX_HALL}, {P_FXB_MIX, 30}, {P_FXB_P1, 130}, {P_FXB_P2, 50}});
+        /* DEEP SPACE STRINGS: two pulses whose widths the LFO keeps moving (the ensemble) and a saw an octave up, the
+           ladder swelling slowly; a chorus and a long hall; pressure brightens */
+        p[i++] = make("DEEP SPACE STRINGS", {{P_PGM_VOL, 65}, {P_O1_SAW, 0}, {P_O1_PULSE, 1}, {P_O1_PW, 100}, {P_O2_SAW, 0}, {P_O2_PULSE, 1},
+                                             {P_O2_PW, 150}, {P_O2_PITCH, BEAT}, {P_O2_LEVEL, 115}, {P_O3_OCT, 4}, {P_O3_LEVEL, 50},
+                                             {P_O3_PITCH, BEAT_DN}, {P_CUTOFF, 60}, {P_RESO, 14}, {P_F_ENV_AMT, 175}, {P_F_ATT, 92},
+                                             {P_F_DEC, 104}, {P_F_SUS, 80}, {P_F_REL, 100}, {P_A_ATT, 92}, {P_A_SUS, 127},
+                                             {P_A_REL, 102}, {P_LFO_FREQ, 96}, {P_LFO_AMT, 70}, {P_LFO_PW1, 1}, {P_LFO_PW2, 1},
+                                             {P_AT_AMT, 180}, {P_AT_FILT, 1}, {P_VINTAGE, 50}, {P_PAN_SPREAD, 120},
+                                             {P_FXA_TYPE, FX_CHORUS}, {P_FXA_MIX, 50}, {P_FXA_P1, 24}, {P_FXA_P2, 110},
+                                             {P_FXB_TYPE, FX_HALL}, {P_FXB_MIX, 40}, {P_FXB_P1, 180}, {P_FXB_P2, 46}});
         /* The effects kept as a good mix keeps them: most programs dry or with one short colour, a room or a hall only
          * where the sound wants air, set low, darkened and not too long */
         /* three saws, the ladder, a brass swell that opens with the hand; a small room */

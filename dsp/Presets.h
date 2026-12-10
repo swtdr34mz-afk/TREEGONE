@@ -6,6 +6,7 @@
 
 namespace tg
 {
-constexpr int NFACTORY = 24;
+constexpr int NSIGNATURE = 10;                 /* the SIGNATURE programs, first in the list */
+constexpr int NFACTORY = NSIGNATURE + 24;
 extern const Program *const FACTORY;
 } // namespace tg
