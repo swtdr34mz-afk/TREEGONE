@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Your own presets can live in folders now: every subfolder of your preset folder (Bass, Pluck, Pads ...) shows up as its own category in the preset menu <!-- no-announce -->
 
 ## 1.10.0
 - A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - TITAN ENSEMBLE (pad), CRIMSON BRASS (poly) and MOLTEN CORE (bass). TREEGONE is an instrument to learn, not a preset dispenser
