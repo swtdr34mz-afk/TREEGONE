@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (TREEGONE) */
 #include "PluginEditor.h"
+#include "SwtdPresets.h"
 #include "PanelDialog.h"
 #include "PatchFolderIO.h"
 #include "WindowSize.h"
@@ -752,9 +753,11 @@ void Panel::programMenu(juce::Rectangle<int> screen)
     }
     m.addSectionHeader("YOUR PROGRAMS");
     int u0 = NFACTORY + (int)proc.imported.size();
-    for (int i = u0; i < proc.programCount(); i++)
-        m.addItem(i + 1, "U" + juce::String(i - u0 + 1).paddedLeft('0', 2) + "   " + juce::String(proc.userPrograms[(size_t)(i - u0)].name),
-                  true, i == proc.getCurrentProgram());
+    swtd::presets::addGrouped(m, proc.userCategories, proc.getCurrentProgram() - u0, [this, u0](juce::PopupMenu &t, int u) {
+        int i = u0 + u;
+        t.addItem(i + 1, "U" + juce::String(u + 1).paddedLeft('0', 2) + "   " + juce::String(proc.userPrograms[(size_t)u].name), true,
+                  i == proc.getCurrentProgram());
+    });
     if (proc.userPrograms.empty())
         m.addItem(-1, "(WRITE keeps the sound as a program of your own)", false, false);
     m.addSeparator();

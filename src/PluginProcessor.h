@@ -90,6 +90,7 @@ public:
     void clearImported();
 
     std::vector<tg::Program> userPrograms;
+    std::vector<juce::String> userCategories;   /* the subfolder each one is in ("" = none) */
     static juce::File programFolder();
     void loadUserPrograms();
     void keepLegacyBank();
