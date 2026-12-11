@@ -8,6 +8,7 @@
 #include "PluginEditor.h"
 #include "Sysex.h"
 #include "BinaryData.h"
+#include "SwtdFolder.h"
 
 using namespace tg;
 
@@ -255,11 +256,11 @@ Program TreegoneProcessor::currentProgram() const
 
 juce::File TreegoneProcessor::programFolder()
 {
-    return pdlg::docsOrAppData().getChildFile("TREEGONE").getChildFile("Programs");
+    return swtd::folder::of("TREEGONE").getChildFile("Programs");
 }
 juce::File TreegoneProcessor::importFolder()
 {
-    return pdlg::docsOrAppData().getChildFile("TREEGONE").getChildFile("Imported");
+    return swtd::folder::of("TREEGONE").getChildFile("Imported");
 }
 
 void TreegoneProcessor::programToXml(const Program &p, juce::XmlElement &x)
@@ -354,7 +355,7 @@ void TreegoneProcessor::clearImported()
  * never touched. */
 void TreegoneProcessor::keepLegacyBank()
 {
-    bool usedBefore = winsize::file("TREEGONE").existsAsFile() || pdlg::docsOrAppData().getChildFile("TREEGONE").isDirectory();
+    bool usedBefore = winsize::file("TREEGONE").existsAsFile() || swtd::folder::of("TREEGONE").isDirectory();
     if (!welcome::firstRun("TREEGONE", usedBefore))
         return;
     auto folder = programFolder().getChildFile("Legacy");
