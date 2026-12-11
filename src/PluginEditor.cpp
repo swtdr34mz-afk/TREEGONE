@@ -2062,6 +2062,7 @@ TreegoneEditor::TreegoneEditor(TreegoneProcessor &p) : AudioProcessorEditor(&p),
     s = juce::jlimit(0.4, fit, s);
     sized = true;
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
+    help.withManual(kManual, juce::String::fromUTF8("TREEGONE"));
     addAndMakeVisible(help);
     help.place(0.946f, 0.957f, 0.011f);
     swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
