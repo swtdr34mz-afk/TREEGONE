@@ -12,6 +12,7 @@
  * Trigon .syx file dropped on the panel (or LOAD SYX) brings its programs in. */
 #pragma once
 #include "TipsText.h"
+#include "ManualText.h"
 #include "PluginProcessor.h"
 #include "ui/Look.h"
 #include "ui/Render.h"
