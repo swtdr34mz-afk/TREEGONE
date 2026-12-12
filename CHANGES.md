@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- MPE now switches itself on as soon as an MPE controller plays (or sends its MPE message) - no setting needed. The MPE switch still forces it on. <!-- no-announce -->
 
 ## 1.10.7
 - Fix: POLY MOD FILTER ENV now works in both directions - turned to the negative side the filter envelope pulls the destination down instead of up, and the amount follows the knob
