@@ -998,13 +998,13 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     const float lp1 = P[P_LFO_PW1] ? lfoPw : 0.0f, lp2 = P[P_LFO_PW2] ? lfoPw : 0.0f, lp3 = P[P_LFO_PW3] ? lfoPw : 0.0f;
     const float lfc = P[P_LFO_FILT] ? lfoOct : 0.0f, lfa = P[P_LFO_AMP] ? lfoAmp : 0.0f;
     /* POLY MOD: two sources (bipolar, on a curve: small amounts fine), their destinations */
-    float a3 = bip(P[P_PM_OSC3]), ae = bip(P[P_PM_FENV]);
+    float a3 = bip(P[P_PM_OSC3]), aFe = bip(P[P_PM_FENV]);   /* (aFe: not ae - that is the amp envelope's level below) */
     a3 *= std::fabs(a3);
-    ae *= std::fabs(ae);
+    aFe *= std::fabs(aFe);
     const float pf1 = P[P_PM_F1] ? 48.0f : 0.0f, pf2 = P[P_PM_F2] ? 48.0f : 0.0f, pf3 = P[P_PM_F3] ? 48.0f : 0.0f;
     const float pp1 = P[P_PM_PW1] ? 0.45f : 0.0f, pp2 = P[P_PM_PW2] ? 0.45f : 0.0f;
     const float pfc = P[P_PM_FILT] ? 6.0f : 0.0f, pfb = P[P_PM_FDBK] ? 0.9f : 0.0f;
-    const bool pmOn = (a3 != 0.0f || ae != 0.0f) && (pf1 + pf2 + pf3 + pp1 + pp2 + pfc + pfb) > 0.0f;
+    const bool pmOn = (a3 != 0.0f || aFe != 0.0f) && (pf1 + pf2 + pf3 + pp1 + pp2 + pfc + pfb) > 0.0f;
 
     /* the waves */
     Wave w1, w2, w3;
@@ -1169,7 +1169,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         const float lfo = lfoBuf[s];
         const float fenv = v.fe.v;
         /* osc 3 first: it is a source */
-        float pm = pmOn ? a3 * v.o3last + ae * fenv : 0.0f;
+        float pm = pmOn ? a3 * v.o3last + aFe * fenv : 0.0f;
         int wr = 0;
         float wd = 0.0f;
         float m3 = lf3 * lfo + pf3 * pm;
@@ -1178,7 +1178,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         float o3 = v.o[2].tick(tab, w3, minf(i3, 0.45f), -1.0f, wr, wd);
         v.o3last = o3 * (n3 > 1.0f ? 1.0f / n3 : 1.0f);
         if (pmOn)
-            pm = a3 * v.o3last + ae * fenv;
+            pm = a3 * v.o3last + aFe * fenv;
         /* osc 1, then osc 2 (synced to it) */
         float m1 = lf1 * lfo + pf1 * pm, m2 = lf2 * lfo + pf2 * pm;
         w1.set3(P[P_O1_TRI] != 0, P[P_O1_SAW], P[P_O1_PULSE] != 0, cur[SM_PW1] + lp1 * lfo + pp1 * pm);
