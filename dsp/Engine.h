@@ -34,6 +34,7 @@ enum { SM_G1, SM_G2, SM_G3, SM_GN, SM_CUT, SM_ENV, SM_RES, SM_FB, SM_DRV, SM_AMP
 class Engine
 {
 public:
+    long voiceStarts(int i) const { return V[i].starts; }   /* (for the tests) */
     Engine();
     void prepare(double sampleRate);
     void setProgram(const Program &p);           /* the whole program, any time (a block's start) */
@@ -92,6 +93,7 @@ private:
     enum { ES_IDLE, ES_ATT, ES_DEC, ES_REL };
 
     struct Voice {
+        long starts = 0;                         /* (how often it was struck: for the tests) */
         bool on = false;                         /* sounding (or about to) */
         float kFb = -1.0f, kDrv = -1.0f;         /* FDBK <> DRIVE, glided (12 ms): a jump is no click (-1: not yet) */
         int note = -1, key = -1;
@@ -176,7 +178,8 @@ private:
     void stopNote(int key);
     void startVoice(Voice &v, int key, int note, float vel, float det, bool retrig);
     int findVoice();
-    void unisonUpdate(bool newKey);
+    void unisonUpdate(bool newKey, bool keyUp = false);
+    int uniNote = -1;                            /* (the note the unison stack plays) */
     void releaseVoice(Voice &v);
     void voiceKill(Voice &v);
     void chunk();
