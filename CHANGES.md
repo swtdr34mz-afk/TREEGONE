@@ -8,6 +8,7 @@ Discord post follow.
 
 ## Unreleased
 
+## 1.10.7
 - Fix: POLY MOD FILTER ENV now works in both directions - turned to the negative side the filter envelope pulls the destination down instead of up, and the amount follows the knob
 
 ## 1.10.6
