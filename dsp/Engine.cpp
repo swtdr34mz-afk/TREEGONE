@@ -347,7 +347,7 @@ void Engine::key(int note, float vel, bool down)
             return;
         }
         if (P[P_UNISON]) {
-            unisonUpdate(false);
+            unisonUpdate(false, true);
             stopNote(note);                     /* (a voice the key started before the program switched unison on) */
         } else {
             stopNote(note);
@@ -476,6 +476,8 @@ void Engine::startVoice(Voice &v, int k, int note, float vel, float det, bool re
         v.gr = 0.0f;
     }
     lastPitch = (float)note;
+    if (retrig || fresh)
+        v.starts++;                              /* (a strike: for the tests) */
     if (retrig || fresh) {
         v.fe.st = ES_ATT;
         v.ae.st = ES_ATT;
@@ -508,12 +510,13 @@ void Engine::voiceKill(Voice &v)
         v.fade = 0.9999f;
 }
 
-void Engine::unisonUpdate(bool newKey)
+void Engine::unisonUpdate(bool newKey, bool keyUp)
 {
     const int16_t *P = prog.p;
     if (nKeys == 0) {
         stopNote(K_UNI);
         anyHeld = false;
+        uniNote = -1;
         return;
     }
     int km = P[P_KEY_MODE], pick = nKeys - 1;
@@ -525,7 +528,12 @@ void Engine::unisonUpdate(bool newKey)
     }
     int note = keys[pick];
     float vel = keyVel[pick];
-    bool retrig = newKey || km >= KM_LOW_R;
+    /* a key let go: if the stack still plays the right note, nothing happens; if it falls back to a held key, it
+       moves there legato (it used to strike again on every key let go: fast playing left extra notes behind) */
+    if (keyUp && note == uniNote)
+        return;
+    bool retrig = !keyUp && (newKey || km >= KM_LOW_R);
+    uniNote = note;
     int c = cap(), offs[MAXV], n = 0;
     bool chord = P[P_UNI_VOICES] >= 6;
     if (chord) {
