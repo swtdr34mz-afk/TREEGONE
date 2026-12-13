@@ -833,7 +833,6 @@ void Panel::globalsMenu(juce::Rectangle<int> screen)
     m.addSubMenu("Unison detune", det);
     m.addSubMenu("Glide mode", gm);
     m.addSeparator();
-    m.addItem(10, "Load Trigon-6 programs (.syx) ...");
     m.addItem(11, "Remove the loaded Trigon programs", !proc.imported.empty());
     m.addItem(14, "Hardware link: your Trigon-6 ...");
     m.addItem(12, "Show the TREEGONE folder");
@@ -857,8 +856,6 @@ void Panel::globalsMenu(juce::Rectangle<int> screen)
             setG("quality", r == 3 ? 1.0f : 0.0f);
         else if (r == 5)
             setG("host_sync", glob("host_sync")->getValue() > 0.5f ? 0.0f : 1.0f);
-        else if (r == 10)
-            self->loadSyx();
         else if (r == 14 && self->hwLink)
             pr.hw.showPanel(*self->hwLink);
         else if (r == 11) {
@@ -906,43 +903,6 @@ void Panel::writeDialog()
                            }
                        }),
                        true);
-}
-
-void Panel::loadSyx()
-{
-    /* (the plugin's own window the dialog's parent: in a host such as Cubase a free-standing dialog can open behind
-     * the plugin's window, unseen; it starts in the folder last used) */
-    auto start = lastSyxFolder.isDirectory() ? lastSyxFolder : juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
-    chooser = std::make_unique<juce::FileChooser>("Trigon-6 programs (.syx)", start, "*.syx;*.SYX", true, false, this);
-    juce::Component::SafePointer<Panel> self(this);
-    chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [self](const juce::FileChooser &fc) {
-        if (!self)
-            return;
-        auto f = fc.getResult();
-        if (f.existsAsFile()) {
-            self->lastSyxFolder = f.getParentDirectory();
-            juce::String msg;
-            self->proc.importSyx(f, msg);
-            self->say(msg);
-        }
-    });
-}
-
-bool Panel::isInterestedInFileDrag(const juce::StringArray &files)
-{
-    for (auto &f : files)
-        if (f.endsWithIgnoreCase(".syx"))
-            return true;
-    return false;
-}
-void Panel::filesDropped(const juce::StringArray &files, int, int)
-{
-    for (auto &f : files)
-        if (f.endsWithIgnoreCase(".syx")) {
-            juce::String msg;
-            proc.importSyx(juce::File(f), msg);
-            say(msg);
-        }
 }
 
 /* ------------------------------------------------------------------------------- the build --- */
@@ -1389,7 +1349,7 @@ void Panel::build()
         }, isOn(P_UNISON))->param = P(P_UNISON);
     }
     /* the programs (their own block): the name line, under it BANK, the display, TENS; the ten number buttons in two
-     * rows, SOURCE with its three LEDs; WRITE, GLOBALS, LOAD SYX */
+     * rows, SOURCE with its three LEDs; WRITE, GLOBALS, MPE */
     {
         auto *nl = add<NameLine>(*this);
         nl->setBounds(atR(PG + 860, 462, 340, 50).toNearestInt());
@@ -1434,14 +1394,12 @@ void Panel::build()
                [this] { return proc.remote.isEnabled(); });
         auto *gb = button(PG + 1339, 612, [] {}, [] { return false; });
         gb->setComponentID("globals");
-        button(PG + 1403, 612, [this] { loadSyx(); }, [] { return false; });
+        button(PG + 1403, 612, [this] { proc.mpeOn = !proc.mpeOn.load(); }, [this] { return proc.mpeOn.load(); });   /* MPE, lit while on */
         button(PG + 1612, 478, [this] { stepSource(); }, [] { return false; });
         add<Leds>(3, [this](int i) { return proc.sourceOf(proc.getCurrentProgram()) == i ? 1.0f : 0.0f; }, [this](int i) {
             int a = proc.firstOf(i);
             if (a >= 0)
                 proc.setCurrentProgram(a);
-            else if (i == 1)
-                loadSyx();
         })->setBounds(atR(PG + 1592, 516, 12, 45).toNearestInt());
     }
     /* DISTORTION, VINTAGE, PAN SPREAD, PGM VOLUME, P WHL RANGE, KEY MODE */
@@ -1708,7 +1666,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         legend(PG + 1275.0f + 64.0f * (float)(d % 5), 500.0f + 56.0f * (float)(d / 5), String(d), 11.0f);
     legend(PG + 1275, 630, "WRITE", 9.0f);
     legend(PG + 1339, 630, "GLOBALS", 9.0f);
-    legend(PG + 1403, 630, "LOAD SYX", 9.0f);
+    legend(PG + 1403, 630, "MPE", 9.0f);
     legend(PG + 1467, 630, "PHONE", 9.0f);
     legend(PG + 1612, 496, "SOURCE", 9.0f);
     {
