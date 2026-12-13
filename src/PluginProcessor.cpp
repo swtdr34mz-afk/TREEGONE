@@ -401,6 +401,9 @@ void TreegoneProcessor::prepareToPlay(double sampleRate, int)
 
 void TreegoneProcessor::handleMidi(const juce::MidiMessage &m)
 {
+    /* a learned CC comes first (the fixed CCs below skip it); an MPE note's own CCs stay the note's */
+    if (midiLearn.handle(m, *this, mpeOn && m.getChannel() >= 2))
+        return;
     if (m.isNoteOn() && splitLearn.load()) {     /* SET: this key is the split point (it plays above it) */
         learnedNote = juce::jlimit(0, 127, m.getNoteNumber() + 12 * transpose);
         splitLearn = false;
@@ -579,6 +582,7 @@ void TreegoneProcessor::getStateInformation(juce::MemoryBlock &destData)
     state.setProperty("uiScale", (double)uiScale.load(), nullptr);
     state.setProperty("uiScaleSet", uiScaleSet.load(), nullptr);
     state.setProperty("mpe", mpeOn.load(), nullptr);
+    midiLearn.save(state, *this);
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     auto *pg = xml->createNewChildElement("TREEGONEPROGRAM");
     programToXml(currentProgram(), *pg);
@@ -601,6 +605,7 @@ void TreegoneProcessor::setStateInformation(const void *data, int sizeInBytes)
     uiScale = (float)(double)state.getProperty("uiScale", 0.9);
     uiScaleSet = (bool)state.getProperty("uiScaleSet", false);
     mpeOn = (bool)state.getProperty("mpe", false);
+    midiLearn.load(state, *this);
     apvts.replaceState(state);
     if (hasProg) {
         for (int i = 0; i < NPARAM; i++)
