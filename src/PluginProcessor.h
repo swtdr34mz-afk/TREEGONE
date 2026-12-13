@@ -87,7 +87,6 @@ public:
     std::vector<Imported> imported;
     static juce::File importFolder();
     void loadImported();
-    int importSyx(const juce::File &f, juce::String &message);   /* the programs read (0: none) */
     void clearImported();
 
     std::vector<tg::Program> userPrograms;

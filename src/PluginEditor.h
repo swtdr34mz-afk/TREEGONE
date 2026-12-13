@@ -9,7 +9,7 @@
  *
  * The red displays work as the Trigon's: the program's number, the value of a knob while it turns, the tempo, the
  * effects. A line beside the program display (TREEGONE's) spells out the program's name and what was touched. A
- * Trigon .syx file dropped on the panel (or LOAD SYX) brings its programs in. */
+ * Trigon programs loaded in earlier versions stay under the TRIGON .SYX source. */
 #pragma once
 #include "TipsText.h"
 #include "ManualText.h"
@@ -19,7 +19,7 @@
 #include "SectionZoom.h"
 #include "SwtdWelcome.h"
 
-class TreegonePanel : public juce::Component, public juce::FileDragAndDropTarget, private juce::Timer
+class TreegonePanel : public juce::Component, private juce::Timer
 {
 public:
     static constexpr int W = 1650, H = 750;   /* (the layout drawn closer together: PluginEditor.cpp, at()) */
@@ -27,8 +27,6 @@ public:
     ~TreegonePanel() override;
     void paint(juce::Graphics &) override;
 
-    bool isInterestedInFileDrag(const juce::StringArray &files) override;
-    void filesDropped(const juce::StringArray &files, int, int) override;
 
     TreegoneProcessor &proc;
     szoom::Sharp sharp;                      /* (the section zoom: the shown section drawn sharp) */
@@ -49,8 +47,7 @@ public:
     void globalsMenu(juce::Rectangle<int> screen);
     void choiceMenu(int p, juce::Rectangle<int> screen);
     void writeDialog();
-    void loadSyx();
-    std::unique_ptr<juce::Component> hwLink;   /* HW LINK (swtd-hw): opened from GLOBALS, beside the .syx loading */
+    std::unique_ptr<juce::Component> hwLink;   /* HW LINK (swtd-hw): opened from GLOBALS */
     void selectDigit(int d);
     void stepSource();
     void stepBank();
@@ -88,7 +85,6 @@ private:
     std::vector<double> taps;
     juce::Component::SafePointer<juce::AlertWindow> dialog;
     std::unique_ptr<juce::FileChooser> chooser;
-    juce::File lastSyxFolder;
     template <class T, class... A> T *add(A &&...a);
 };
 

@@ -34,21 +34,6 @@ xattr -cr ~/Library/Audio/Plug-Ins/VST3/TREEGONE.vst3 ~/Library/Audio/Plug-Ins/C
 
 **Linux (Bitwig, Reaper, Ardour, ...):** Die `.tar.gz` entpacken. `TREEGONE.vst3` nach `~/.vst3/` kopieren, `TREEGONE.lv2` nach `~/.lv2/`. Die App `TREEGONE` startet auch ohne DAW. 64 Bit, gebaut auf Ubuntu 22.04.
 
-## Trigon-6-Programme laden (.syx)
-
-**LOAD SYX** auf dem Panel (oder *GLOBALS → Load Trigon-6 programs*), oder die `.syx`-Datei einfach auf das Panel
-ziehen. TREEGONE liest jede Programm-Nachricht darin (Programm-Dumps und Edit-Buffer) und legt eine Kopie der Datei in
-`Dokumente/TREEGONE/Imported` ab: beim nächsten Start sind die Programme wieder da. Sie stehen unter der Quelle
-**TRIGON .SYX** (Taste SOURCE) mit ihrer Trigon-Nummer (000-499...), BANK / TENS / 0-9 wählen wie am Trigon; im
-Programm-Menü (Klick aufs Display) nach Bänken sortiert. Ein Projekt speichert den Sound selbst mit: es klingt auch auf
-einem Rechner ohne die Datei.
-
-Gelesen wird das ganze Panel: die drei Oszillatoren mit Oktave, Pitch, Wellen, Pulsbreite und Lautstärke, Sync,
-Osc 3 LO und Keyboard, Noise, Fdbk/Drive, Filter (Cutoff, Resonance, Env Amt, 2 Pole, Keyboard, Velocity) und die
-Hüllkurven, LFO mit seinen Zielen, Aftertouch, Poly Mod, Glide, Unison mit Chord Memory, Key Mode, Clock, Arp, die
-Effekte A und B, Distortion, Vintage, Pan Spread, Program Volume, der Name und die Poly-Sequenz (64 Schritte, sechs
-Noten). Die Trigon-Programme kommen mit dem Ladder-Filter (LP2); TYPE schaltet auf die anderen beiden um.
-
 ## What it has
 
 - **6 or 12 voices** (GLOBALS: one Trigon, or two poly-chained).
@@ -88,7 +73,7 @@ gespeichert.
 
 ## Phone remote
 
-**PHONE** (in PROGRAMS, beside LOAD SYX): switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets filter, both envelopes, effects mix, vintage and volume, ARP / SEQ / UNISON / GLIDE, detune, glide rate, HOLD, PANIC and the programs (< >).
+**PHONE** (in PROGRAMS, beside MPE): switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets filter, both envelopes, effects mix, vintage and volume, ARP / SEQ / UNISON / GLIDE, detune, glide rate, HOLD, PANIC and the programs (< >).
 Nothing to install; *New link* makes old codes stop working. Windows may ask once about network access: allow it for
 private networks.
 **EDIT** on the phone makes it your own page: hide controls, add any other control of the plugin, move and rename them, pick knob / fader / list and make your own tabs (saved on this computer; **DEFAULT** brings the original back).

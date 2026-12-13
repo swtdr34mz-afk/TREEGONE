@@ -307,38 +307,6 @@ void TreegoneProcessor::loadImported()
     }
 }
 
-int TreegoneProcessor::importSyx(const juce::File &f, juce::String &message)
-{
-    juce::MemoryBlock mb;
-    if (!f.loadFileAsData(mb)) {
-        message = "Could not read " + f.getFileName();
-        return 0;
-    }
-    auto ps = readSyx((const unsigned char *)mb.getData(), mb.getSize());
-    if (ps.empty()) {
-        message = f.getFileName() + ": no Trigon-6 programs in it";
-        return 0;
-    }
-    /* kept as it is, on this computer only: next time TREEGONE opens, its programs are there */
-    auto folder = importFolder();
-    folder.createDirectory();
-    auto dest = folder.getChildFile(f.getFileName());
-    if (dest != f)
-        f.copyFileTo(dest);
-    int before = NFACTORY + (int)imported.size();
-    loadImported();
-    int at = before;
-    for (size_t i = 0; i < imported.size(); i++)
-        if (imported[i].file == dest.getFileNameWithoutExtension()) {
-            at = NFACTORY + (int)i;
-            break;
-        }
-    updateHostDisplay(ChangeDetails().withProgramChanged(true));
-    setCurrentProgram(at);
-    message = juce::String((int)ps.size()) + " Trigon programs loaded from " + f.getFileName();
-    return (int)ps.size();
-}
-
 void TreegoneProcessor::clearImported()
 {
     for (auto &f : importFolder().findChildFiles(juce::File::findFiles, false, "*.syx"))
