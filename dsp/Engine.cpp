@@ -1029,9 +1029,9 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     float vel = v.vel;
     float famt = bip(P[P_F_ENV_AMT]) * 8.0f * (P[P_F_VEL] ? 0.25f + 0.75f * vel : 1.0f);
     float ktr = P[P_F_KEY] == 2 ? 1.0f : P[P_F_KEY] == 1 ? 0.5f : 0.0f;
-    float cutOct = (float)P[P_CUTOFF] * (10.0f / 164.0f) + (mpeOwn ? v.mslide * 4.0f : 0.0f) + ktr * (v.p - 60.0f) / 12.0f + 0.35f * vint * v.vr[3] +
+    float cutOct = knobSm[0][1] * (10.0f / 164.0f) + (mpeOwn ? v.mslide * 4.0f : 0.0f) + ktr * (v.p - 60.0f) / 12.0f + 0.35f * vint * v.vr[3] +
                    (P[P_AT_FILT] ? 4.0f * at : 0.0f) + vk.cutoff;
-    float reso = clampf((float)P[P_RESO] / 255.0f + vk.reso, 0.0f, 1.0f);
+    float reso = clampf(knobSm[1][1] / 255.0f + vk.reso, 0.0f, 1.0f);
     /* FDBK <> DRIVE */
     int fd = P[P_FDBK_DRIVE];
     float fbAmt = fd < 127 ? (float)(127 - fd) / 127.0f : 0.0f, drive = fd > 127 ? (float)(fd - 127) / 127.0f : 0.0f;
@@ -1302,6 +1302,15 @@ void Engine::chunk()
         const float in[3] = {bendV, mwV, prV}, kc = 1.0f - std::exp(-dt / 0.005f);
         for (int i = 0; i < 3; i++)
             ctl[i] = flushDn(ctl[i] + (in[i] - ctl[i]) * kc);
+    }
+    {   /* CUTOFF and RESONANCE, smoothed (two stages of 12 ms): a sweep is one glide, no stairs */
+        const float tg[2] = {(float)P[P_CUTOFF], (float)P[P_RESO]}, ks = 1.0f - std::exp(-dt / 0.012f);
+        if (knobSm[0][0] < 0.0f)
+            for (int j = 0; j < 2; j++) knobSm[j][0] = knobSm[j][1] = tg[j];
+        for (int j = 0; j < 2; j++) {
+            knobSm[j][0] += (tg[j] - knobSm[j][0]) * ks;
+            knobSm[j][1] += (knobSm[j][0] - knobSm[j][1]) * ks;
+        }
     }
     clockChunk();
     /* the LFO, per sample (it runs to audio rate) */

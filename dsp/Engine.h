@@ -129,6 +129,8 @@ private:
     Fx fxA, fxB;
     int nVoices = 6, quality = 1;
     float sr = 44100.0f;
+    float knobSm[2][2] = {{-1.0f, 0.0f}, {0.0f, 0.0f}};   /* CUTOFF, RESONANCE: smoothed in two stages (the knob's
+                                                          steps and a host's block-rate automation glide through) */
     const float *tab = nullptr;
     uint32_t ageN = 0, noiseSeed = 0x2545F491u, lfoSeed = 0x9E3779B9u;
     float bendV = 0, mwV = 0, prV = 0, ctl[3] = {};
