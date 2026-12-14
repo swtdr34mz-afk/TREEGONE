@@ -44,10 +44,8 @@ public:
     }
     void clear()
     {
-        for (auto &b : dl)
-            std::fill(b.begin(), b.end(), 0.0f);
-        for (auto &b : md)
-            std::fill(b.begin(), b.end(), 0.0f);
+        /* the delay lines: no loop over them (MBs at high rates, mid-audio) - what was there is just not read */
+        dlFill = mdFill = 0;
         hall.clear();
         for (auto &b : spLine)
             std::fill(b.begin(), b.end(), 0.0f);
@@ -161,7 +159,7 @@ private:
 
     std::vector<float> dl[2], md[2], pre, spLine[2];
     swtd::Hall hall;
-    int dlN = 1, dlW = 0, mdN = 1, mdW = 0, preN = 1, preW = 0;
+    int dlN = 1, dlW = 0, mdN = 1, mdW = 0, dlFill = 0, mdFill = 0, preN = 1, preW = 0;
     int spW[2] = {};
     float rvHp = 0.0f, lfoPh = 0.0f, ph12[2][12] = {}, fbS[2] = {}, bbdLp[2] = {}, bbdWob = 0.0f, ringPh = 0.0f;
     float spAp[2][16] = {}, spLp[2] = {}, spHp[2] = {};
@@ -175,6 +173,9 @@ private:
     }
     inline float rd(const std::vector<float> &b, int N, int w, float d) const
     {
+        const int fill = (&b == &dl[0] || &b == &dl[1]) ? dlFill : (&b == &md[0] || &b == &md[1]) ? mdFill : N;
+        if (d + 1.0f > (float)fill)
+            return 0.0f;                                         /* (older than the last clear: silence) */
         float p = (float)w - d;
         while (p < 0.0f)
             p += (float)N;
@@ -247,6 +248,8 @@ private:
                 }
             }
             dlW = (dlW + 1) & (dlN - 1);
+            if (dlFill < dlN)
+                dlFill++;
             break;
         }
         case FX_CHORUS:
@@ -282,6 +285,8 @@ private:
                 yr = b;
             }
             mdW = (mdW + 1) & (mdN - 1);
+            if (mdFill < mdN)
+                mdFill++;
             break;
         }
         case FX_PHASER1:
