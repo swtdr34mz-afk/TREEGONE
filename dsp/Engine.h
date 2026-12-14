@@ -22,6 +22,7 @@
 #pragma once
 #include "Dsp.h"
 #include "Fx.h"
+#include "AnalogOut.h"
 #include "Params.h"
 #include "swtd_vcm.h"
 
@@ -144,6 +145,7 @@ private:
     int gpos = CH;
     float lfoBuf[CH] = {}, lfoPh = 0.0f, lfoSh = 0.0f, lfoShow = 0.0f;
     float distLp[2] = {}, dcL = 0, dcR = 0, dcxL = 0, dcxR = 0, dcK = 0.999f;
+    swtdout::AnalogOut aout;                 /* the output stage (warmth, high guard, limiter) */
     /* keys held, in order */
     int8_t keys[NKEYS];
     float keyVel[NKEYS];

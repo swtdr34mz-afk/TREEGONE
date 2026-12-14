@@ -123,6 +123,7 @@ void Engine::prepare(double sampleRate)
     for (auto &s : sounding)
         s = 0;
     dcK = 1.0f - 2.0f * PI * 8.0f / sr;
+    aout.prepare(sr);
     dcL = dcR = dcxL = dcxR = 0.0f;
     distLp[0] = distLp[1] = 0.0f;
     for (float &c : ctl)
@@ -650,6 +651,7 @@ void Engine::allOff()
 }
 void Engine::panic()
 {
+    aout.reset();
     allOff();
     for (auto &v : V) {
         v.fe = Env();
@@ -956,10 +958,10 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     if (--v.drn <= 0) {
         for (int i = 0; i < 3; i++)
             v.dt[i] = rndF(v.seed) * wander;
-        v.drn = (int)((0.25f + 0.5f * (float)(rndU(v.seed) & 1023u) / 1023.0f) / dt);
+        v.drn = (int)((1.5f + 2.5f * (float)(rndU(v.seed) & 1023u) / 1023.0f) / dt);
     }
     {
-        float kd = 1.0f - std::exp(-dt / 0.3f);
+        float kd = 1.0f - std::exp(-dt / 1.2f);   /* (as OBERBUERGERMEISTER: a slow drift, never a jitter) */
         for (int i = 0; i < 3; i++)
             v.dr[i] += (v.dt[i] - v.dr[i]) * kd;
     }
@@ -1100,6 +1102,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
      *   LP1 OTA: a Curtis-style 4-pole, four OTA stages each saturating (REEVES').
      *   SVF: a 2-pole state variable of OTAs, its band saturating; MODE from low-pass through band-pass to high-pass */
     auto ladder = [&v, pole2](float x, float g, float k) {
+        x = swtdout::hotMix(x);                  /* (the mixer hot and a little lopsided, at the filter's rate) */
         float fb = 0.5f * (v.f[3] + v.ffb);
         v.ffb = v.f[3];
         float u = softT(x - k * fb);
@@ -1111,6 +1114,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         return pole2 ? v.f[1] : v.f[3];
     };
     auto otaLp = [&v](float x, float g, float k) {
+        x = swtdout::hotMix(x);                  /* (the mixer hot and a little lopsided, at the filter's rate) */
         float fb = 0.5f * (v.f[3] + v.ffb);
         v.ffb = v.f[3];
         float u = sat(x - 4.0f * k * fb);
@@ -1121,6 +1125,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         return v.f[3];
     };
     auto svf = [&v](float x, float g, float kd, float m) {
+        x = swtdout::hotMix(x);                  /* (the mixer hot and a little lopsided, at the filter's rate) */
         float a1 = 1.0f / (1.0f + g * (g + kd)), a2 = g * a1;
         float in = sat(x);
         float v3 = in - v.f[1], v1 = a1 * v.f[0] + a2 * v3, v2 = v.f[1] + g * v1;
@@ -1394,15 +1399,13 @@ void Engine::chunk()
     }
     fxA.process(bl, br, CH);
     fxB.process(bl, br, CH);
-    /* the output stage: clean to full scale, then rounding off (a hot program never clips hard) */
+    /* the output stage (AnalogOut.h, as OBERBUERGERMEISTER's): a little low weight, highs guarded, a limiter that rides
+       the gain - a big chord comes out quieter, never distorted, never past -3 dBFS (before: up to +3.5 dB over full scale) */
     for (int i = 0; i < CH; i++) {
-        auto stage = [](float x) {
-            float a = std::fabs(x);
-            return a <= 1.0f ? x : (x > 0.0f ? 1.0f : -1.0f) * (1.0f + 0.5f * softT((a - 1.0f) * 2.0f));
-        };
-        outL[i] = stage(bl[i]);
-        outR[i] = stage(br[i]);
+        outL[i] = bl[i];
+        outR[i] = br[i];
     }
+    aout.process(outL, outR, CH);
 }
 
 void Engine::render(float *L, float *R, int n)
