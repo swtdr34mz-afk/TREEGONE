@@ -191,10 +191,11 @@ void TreegoneProcessor::applyProgram(const Program &p0, bool toHost)
         pending = p;
         live = p;
     }
-    pendingSet.store(true);
     if (toHost)
         for (int i = 0; i < NPARAM; i++)
             params[i]->setValueNotifyingHost(params[i]->convertTo0to1((float)p.p[i]));
+    /* (the parameters first, the flag last: no block takes the new program with the old values) */
+    pendingSet.store(true);
 }
 
 void TreegoneProcessor::setCurrentProgram(int index)
@@ -311,10 +312,12 @@ void TreegoneProcessor::clearImported()
 {
     for (auto &f : importFolder().findChildFiles(juce::File::findFiles, false, "*.syx"))
         f.deleteFile();
-    bool wasImported = sourceOf(program) == 1;
+    const int src = sourceOf(program), gone = (int)imported.size();
     imported.clear();
-    if (wasImported)
+    if (src == 1)
         program = 0;
+    else if (src == 2)
+        program -= gone;   /* (a user program: the list before it got shorter) */
     updateHostDisplay(ChangeDetails().withProgramChanged(true));
 }
 
@@ -397,6 +400,7 @@ void TreegoneProcessor::prepareToPlay(double sampleRate, int)
     pendingSet.store(true);
     sentVoices = -1;
     lastGain = -1.0f;
+    std::fill(std::begin(mpeHeld), std::end(mpeHeld), 0);   /* (a lost note-off must not switch MPE on later) */
 }
 
 void TreegoneProcessor::handleMidi(const juce::MidiMessage &m)
@@ -457,6 +461,7 @@ void TreegoneProcessor::handleMidi(const juce::MidiMessage &m)
         }
     } else if (m.isAllNotesOff() || m.isAllSoundOff())
         engine.allOff();
+        std::fill(std::begin(mpeHeld), std::end(mpeHeld), 0);   /* (a lost note-off must not switch MPE on later) */
 }
 
 void TreegoneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
@@ -468,13 +473,21 @@ void TreegoneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Mid
 
     if (pendingSet.exchange(false)) {
         Program p;
+        bool got = false;
         {
-            juce::SpinLock::ScopedLockType lock(progLock);
-            p = pending;
+            juce::SpinLock::ScopedTryLockType lock(progLock);   /* (never wait for the message thread here) */
+            if (lock.isLocked()) {
+                p = pending;
+                got = true;
+            }
         }
-        engine.setProgram(p);
-        for (int i = 0; i < NPARAM; i++)
-            sent[i] = p.p[i];
+        if (!got)
+            pendingSet.store(true);                              /* busy: the next block */
+        else {
+            engine.setProgram(p);
+            for (int i = 0; i < NPARAM; i++)
+                sent[i] = p.p[i];
+        }
     }
     for (int i = 0; i < NPARAM; i++) {
         int v = value(i);
@@ -529,7 +542,6 @@ void TreegoneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Mid
         }
     engine.host(hostPlaying, ppq, bpm, sync);
 
-    keyboardState.processNextMidiBuffer(midi, 0, n, true);
 
     int done = 0;
     for (const auto meta : midi) {
@@ -579,6 +591,7 @@ void TreegoneProcessor::getStateInformation(juce::MemoryBlock &destData)
 {
     auto state = apvts.copyState();
     state.setProperty("program", program, nullptr);
+    state.setProperty("programName", getProgramName(program), nullptr);   /* (found by name if the list changed) */
     state.setProperty("uiScale", (double)uiScale.load(), nullptr);
     state.setProperty("uiScaleSet", uiScaleSet.load(), nullptr);
     state.setProperty("mpe", mpeOn.load(), nullptr);
@@ -602,6 +615,17 @@ void TreegoneProcessor::setStateInformation(const void *data, int sizeInBytes)
     }
     auto state = juce::ValueTree::fromXml(*xml);
     program = juce::jlimit(0, juce::jmax(0, programCount() - 1), (int)state.getProperty("program", 0));
+    if (state.hasProperty("programName")) {   /* (a preset added or removed keeps the right one) */
+        const auto want = state.getProperty("programName").toString();
+        if (getProgramName(program) != want)
+            for (int i = 0; i < programCount(); i++)
+                if (getProgramName(i) == want) {
+                    program = i;
+                    break;
+                }
+    }
+    state.removeProperty("programName", nullptr);
+    program = juce::jlimit(0, juce::jmax(0, programCount() - 1), program);   /* (never past the list: COMPARE reads it) */
     uiScale = (float)(double)state.getProperty("uiScale", 0.9);
     uiScaleSet = (bool)state.getProperty("uiScaleSet", false);
     mpeOn = (bool)state.getProperty("mpe", false);
