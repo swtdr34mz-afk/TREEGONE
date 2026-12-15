@@ -10,6 +10,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.10.17
 - MPC: the pages now use the panel's own knobs, buttons and cyan LEDs, as on the VST3.
 
 ## 1.10.16
