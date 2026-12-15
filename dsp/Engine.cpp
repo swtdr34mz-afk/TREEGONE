@@ -1212,6 +1212,16 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         float oct = cur[SM_CUT] + cur[SM_ENV] * fenv + lfc * lfo + pfc * pm;
         float hz = minf(20.0f * fexp2(clampf(oct, -1.5f, 10.6f)), wmax);
         float res = cur[SM_RES], y;
+#ifndef RES_TOP_LADDER
+#define RES_TOP_LADDER 0.7f
+#endif
+        {   /* the resonance gives out towards the very top, as an analogue filter's does: no piercing whistle with
+             * CUTOFF and RESONANCE all the way up (from 10 kHz to 17.5 kHz up to 40 % less; self-oscillation below
+             * 10 kHz as before - PROBLEM 6's fix) */
+            float t = clampf((std::log2(maxf(hz, 1.0f)) - 13.29f) * (1.0f / 0.81f), 0.0f, 1.0f);
+            res *= 1.0f - (ft == FT_LADDER ? RES_TOP_LADDER : 0.4f) * t * (2.0f - t);   /* (the ladder's own top sings at
+                                                                                          * ~11 kHz: it gives out more) */
+        }
         if (ft == FT_LADDER) {
             float g = 1.0f - fexp2(-wk * hz * 1.4427f * 1.08f);
             float k = 4.3f * res;
