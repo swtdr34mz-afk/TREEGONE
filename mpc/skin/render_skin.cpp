@@ -19,6 +19,7 @@
  *   treegone_skin_render <out folder> [--preview] */
 #include "Params.h"
 #include "ui/Look.h"
+#include "ui/Render.h"
 #include <juce_gui_basics/juce_gui_basics.h>
 
 using namespace juce;
@@ -126,52 +127,20 @@ void potScale(Graphics &g, float cx, float cy, float d, bool bipolar)
 Rectangle<float> potRect(float cx, float cy, float d) { return Rectangle<float>(d * 1.28f, d * 1.30f).withCentre({cx, cy + d * 0.05f}); }
 void potBody(Graphics &g, float cx, float cy, float d, float p)
 {
-    float a0 = -2.45f, a1 = 2.45f;
+    /* the panel's own pot: the matte black Trigon cone with its wear, and its white dot (src/ui/Render.cpp) */
     auto r = Rectangle<float>(d, d).withCentre({cx, cy});
-    g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.7f), cx, cy + d * 0.08f, Colours::transparentBlack, cx + d * 0.62f, cy + d * 0.08f, true));
-    g.fillEllipse(r.expanded(d * 0.12f).translated(0, d * 0.06f));
-    g.setGradientFill(ColourGradient(Colour(0xff2e2e31), cx - d * 0.35f, cy - d * 0.45f, Colour(0xff060606), cx + d * 0.3f, cy + d * 0.5f, false));
-    g.fillEllipse(r);
-    g.setColour(Colours::black);
-    g.drawEllipse(r.reduced(0.5f), 1.2f);
-    auto cap = r.reduced(d * 0.1f);
-    g.setGradientFill(ColourGradient(Colour(0xff2a2a2c), cx - d * 0.15f, cy - d * 0.35f, Colour(0xff0c0c0d), cx + d * 0.2f, cy + d * 0.35f, true));
-    g.fillEllipse(cap);
-    g.setColour(Colours::white.withAlpha(0.06f));
-    g.drawEllipse(cap, 1.0f);
-    float a = a0 + (a1 - a0) * p;
-    Point<float> u(std::sin(a), -std::cos(a));
-    g.setColour(Colour(0xfff6f6f6));
-    g.fillEllipse(Rectangle<float>(d * 0.13f, d * 0.13f).withCentre({cx + u.x * d * 0.30f, cy + u.y * d * 0.30f}));
+    int seed = 1 + (int)cx * 7 + (int)cy * 131;
+    rvart::knobBody(g, r, seed, rvart::BLACK);
+    rvart::knobPointer(g, r, p, 2.4f / MathConstants<float>::pi, rvart::BLACK, seed);
 }
 /* a button (TREEGONE's), its glow kept inside its picture */
 Rectangle<float> capRect(float cx, float cy, float s) { return Rectangle<float>(s * 1.7f, s * 0.95f).withCentre({cx, cy}); }
 void buttonBody(Graphics &g, Rectangle<float> r, bool on, Rectangle<float> room)
 {
-    if (on) {
-        auto c = r.getCentre();
-        g.setGradientFill(ColourGradient(Colour(0xffff2a10).withAlpha(0.5f), c.x, c.y, Colours::transparentBlack, room.getRight() - 1.0f, c.y, true));
-        g.fillEllipse(room.reduced(1.0f));
-    }
-    g.setColour(Colours::black.withAlpha(0.75f));
-    g.fillRoundedRectangle(r.translated(0.6f, 1.8f).expanded(0.6f), 2.5f);
-    g.setColour(Colour(0xff020202));
-    g.fillRoundedRectangle(r, 2.5f);
-    auto face = r.reduced(1.8f);
-    if (on) {
-        ColourGradient lit(Colour(0xffffa070), face.getCentreX(), face.getCentreY(), Colour(0xffd81c0a), face.getRight(), face.getBottom(), true);
-        lit.addColour(0.5, Colour(0xffff4a1c));
-        g.setGradientFill(lit);
-    } else
-        g.setGradientFill(ColourGradient(Colour(0xff2c2c30), face.getX(), face.getY(), Colour(0xff151517), face.getX(), face.getBottom(), false));
-    g.fillRoundedRectangle(face, 1.8f);
-    g.setColour(on ? Colour(0x40a00a00) : Colour(0x30000000));
-    for (float x = face.getX() + 2.0f; x < face.getRight() - 1.0f; x += 2.6f)
-        g.drawVerticalLine((int)x, face.getY() + 1.5f, face.getBottom() - 1.5f);
-    for (float y = face.getY() + 2.0f; y < face.getBottom() - 1.0f; y += 2.6f)
-        g.drawHorizontalLine((int)y, face.getX() + 1.5f, face.getRight() - 1.5f);
-    g.setColour(Colours::white.withAlpha(on ? 0.3f : 0.09f));
-    g.drawLine(face.getX() + 2.0f, face.getY() + 0.7f, face.getRight() - 2.0f, face.getY() + 0.7f, 1.0f);
+    /* the panel's own button: the rendered cap, lit from inside with its glow (src/ui/Render.cpp, Look.cpp) */
+    (void)room;
+    rvart::buttonBody(g, r, 1, false, 1 + (int)r.getX() * 7 + (int)r.getY() * 131);
+    drawButtonLight(g, r, on, false, false);
 }
 void led(Graphics &g, float cx, float cy, bool on) { drawLed(g, {cx, cy}, 9.0f, on ? 1.0f : 0.0f); }
 void wave(Graphics &g, float cx, float cy, int kind)
@@ -612,6 +581,7 @@ int main(int argc, char **argv)
 {
     ScopedJuceInitialiser_GUI gui;
     SharedResourcePointer<UiResources> res;
+    setTheme(0);   /* the panel's own colours (cyan light), as the VST3 opens */
     if (argc < 2) {
         std::fprintf(stderr, "usage: treegone_skin_render <out folder>\n");
         return 2;
