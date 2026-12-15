@@ -10,6 +10,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Filter: the resonance gives out towards the very top, as an analogue filter's does - no piercing whistle with CUTOFF and RESONANCE all the way up. Self-oscillation below 10 kHz plays as before. <!-- no-announce -->
 
 ## 1.10.17
 - MPC: the pages now use the panel's own knobs, buttons and cyan LEDs, as on the VST3.
