@@ -980,7 +980,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     const bool mpeOwn = mpe && v.ch >= 2;
     float bendS = ctl[0] * (float)P[P_PB_RANGE] + (mpeOwn ? v.mbend * 48.0f : 0.0f);
     float uni = v.uniDet * 0.01f;
-    bendS += vk.cents * 0.01f;
+    bendS += swtd_vcm_cents(&vk, v.p) * 0.01f;
     float s1 = v.p + (float)(P[P_O1_OCT] - 2) * 12.0f + bendS + uni + v.dr[0] + vdet * v.vr[0];
     float s2 = v.p + (float)(P[P_O2_OCT] - 2) * 12.0f + pitchSemis(P[P_O2_PITCH]) + bendS - uni * 0.7f + v.dr[1] + vdet * v.vr[1];
     float k3 = P[P_O3_KEY] ? v.p : 60.0f;
