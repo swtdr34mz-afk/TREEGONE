@@ -638,6 +638,16 @@ void TreegoneProcessor::setStateInformation(const void *data, int sizeInBytes)
     }
 }
 
-juce::AudioProcessorEditor *TreegoneProcessor::createEditor() { return new TreegoneEditor(*this); }
+namespace { struct UiKeep {
+    juce::SharedResourcePointer<swtdkeep::Face> r0;
+    juce::SharedResourcePointer<rvui::UiResources> r1;
+};
+
+} // namespace
+
+juce::AudioProcessorEditor *TreegoneProcessor::createEditor() {
+    /* the drawn panel (knobs, keys, textures) kept while the plugin is loaded, not only while a window is open:
+       closing and opening the editor draws nothing again (freed with this instance, on the message thread) */
+    if (!uiKeep) uiKeep = std::make_shared<UiKeep>(); return new TreegoneEditor(*this); }
 
 juce::AudioProcessor *JUCE_CALLTYPE createPluginFilter() { return new TreegoneProcessor(); }

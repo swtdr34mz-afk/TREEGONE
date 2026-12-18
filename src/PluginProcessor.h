@@ -6,6 +6,7 @@
  * (WRITE: Documents/TREEGONE/Programs). MIDI in (notes, velocity, pressure, pitch bend, mod wheel, sustain), the
  * host's tempo and position for the clock. The panel's buttons that act on the engine come through a small queue. */
 #pragma once
+#include <memory>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <atomic>
 #include "Engine.h"
@@ -16,6 +17,9 @@
 
 class TreegoneProcessor : public juce::AudioProcessor, public swtd::MidiLearnHost
 {
+public:
+    std::shared_ptr<void> uiKeep;   /* (the editor's drawn parts, see createEditor) */
+private:
 public:
     swtd::MidiLearn midiLearn;                   /* the plugin's own MIDI learn (saved with the project) */
     swtd::MidiLearn &getMidiLearn() override { return midiLearn; }
