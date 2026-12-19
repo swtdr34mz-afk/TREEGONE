@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.3
 - SOURCE: with no imported or user programs yet it stays on the current program and says so (it jumped back to 000)
 - EFFECTS: the two parameter knobs are named for the chosen effect (TIME / FEEDBACK, RATE / DEPTH, FREQ / TRACK, DECAY / TONE)
 
