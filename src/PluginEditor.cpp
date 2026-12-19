@@ -341,6 +341,19 @@ private:
 };
 
 /* ------------------------------------------------------------------- a seven-segment display --- */
+/* a legend that follows what its control does now (the effect's two knobs: TIME / FEEDBACK, RATE / DEPTH ...) */
+class LiveLegend : public juce::Component, public Panel::Live
+{
+public:
+    LiveLegend(std::function<juce::String()> t, float size) : text(std::move(t)), size(size) { setInterceptsMouseClicks(false, false); }
+    void paint(juce::Graphics &g) override { drawLegend(g, shown, getLocalBounds().toFloat(), size); }
+    void poll() override { if (auto t = text(); t != shown) { shown = t; repaint(); } }
+private:
+    std::function<juce::String()> text;
+    juce::String shown;
+    float size;
+};
+
 class Seg : public juce::Component, public Panel::Live
 {
 public:
@@ -1295,6 +1308,20 @@ void Panel::build()
             return dly && proc.value(fx(P_FXA_SYNC, P_FXB_SYNC)) ? fx(P_FXA_DIV, P_FXB_DIV) : fx(P_FXA_P1, P_FXB_P1);
         });
         fxKnob(1990, 185, [fx] { return fx(P_FXA_P2, P_FXB_P2); });
+        /* their names under them, as the chosen effect uses them (the panel prints only "EFFECT PARAMETERS") */
+        for (int k = 0; k < 2; k++) {
+            auto *lg = add<LiveLegend>([this, fx, k]() -> juce::String {
+                switch ((int)proc.value(fx(P_FXA_TYPE, P_FXB_TYPE))) {
+                case FX_DDL: case FX_BBD: return k ? "FEEDBACK" : "TIME";
+                case FX_CHORUS: case FX_FLANGER1: case FX_FLANGER2:
+                case FX_PHASER1: case FX_PHASER2: case FX_PHASER3: return k ? "DEPTH" : "RATE";
+                case FX_RING: return k ? "TRACK" : "FREQ";
+                case FX_ROOM: case FX_HALL: case FX_PLATE: case FX_SPRING: return k ? "TONE" : "DECAY";
+                default: return k ? "2" : "1";
+                }
+            }, 10.0f * 1.3f);
+            lg->setBounds(juce::Rectangle<float>(84.0f, 18.0f).withCentre(at(k ? 1990.0f : 1905.0f, 218.0f)).toNearestInt());
+        }
         button(2075, 185.6f, [this, fx] {
             int p = fx(P_FXA_SYNC, P_FXB_SYNC);
             proc.setValue(p, proc.value(p) ? 0 : 1);
@@ -1617,8 +1644,6 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     small(atR(2194.0f, 88.0f, 12.0f, 14.0f), "B", Justification::centredLeft, 8.5f);
     legend(2192, 46, "A / B", 9.0f);
     legend(2128, 116, "TYPE", 9.5f);
-    legend(1905, 218, "1", 10.0f);
-    legend(1990, 218, "2", 10.0f);
     small(C(1948, 150, 140, 11), "EFFECT PARAMETERS", Justification::centred, 8.5f);
     legend(2075, 203.6f, "SYNC", 9.0f);
     legend(2159, 218, "DRY <> WET", 9.0f);
