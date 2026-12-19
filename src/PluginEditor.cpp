@@ -720,14 +720,16 @@ void Panel::stepTens()
 }
 void Panel::stepSource()
 {
+    /* the next source that has programs; none other: stay on this program (it used to jump back to 000) and say why */
     int src = proc.sourceOf(proc.getCurrentProgram());
-    for (int k = 1; k <= 3; k++) {
+    for (int k = 1; k <= 2; k++) {
         int s = (src + k) % 3, at = proc.firstOf(s);
         if (at >= 0) {
             proc.setCurrentProgram(at);
             return;
         }
     }
+    say(src == 0 ? "NO USER PROGRAMS YET" : "NO OTHER SOURCE");
 }
 
 void Panel::programMenu(juce::Rectangle<int> screen)
