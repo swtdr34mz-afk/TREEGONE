@@ -14,6 +14,7 @@
 #include "swtd_hall.h"
 #include <algorithm>
 #include <vector>
+#include "../common/swtd_delay.h"
 
 namespace tg
 {
@@ -155,7 +156,7 @@ private:
     bool init = false, synced = false;
     int wantType = FX_OFF, type = FX_OFF, div = 3;
     float tMix = 0, tP1 = 0, tP2 = 0, sMix = 0, sP1 = 0, sP2 = 0, xf = 0, bpm = 120, trackHz = 0, tail = 0;
-    float dlTime = 0.3f;
+    float dlTime = 0.3f, dlDip = 1.0f;
 
     std::vector<float> dl[2], md[2], pre, spLine[2];
     swtd::Hall hall;
@@ -220,7 +221,9 @@ private:
             float t = delaySeconds(bbd ? 0.8f : 1.5f);
             float kt = bbd ? 0.00012f : 0.00035f;          /* (the time glides: a tape's bend, no click) */
             kt = 1.0f - std::pow(1.0f - kt, 44100.0f * isr);
-            dlTime += (t - dlTime) * kt;
+            float dGain = 1.0f;
+            if (!bbd) dGain = swtd_dl_move(&dlTime, &dlDip, t, kt, isr, sr);   /* (a jump dips and is there: no chirp, no bent echo) */
+            else dlTime += (t - dlTime) * kt;
             float fb = minf(sP2 / 127.0f * 1.02f, 0.985f);
             float d = dlTime * sr;
             if (bbd) {
@@ -231,7 +234,7 @@ private:
             }
             d = clampf(d, 2.0f, (float)dlN - 4.0f);
             if (!bbd) {                                    /* clean; a little of each side's echo crosses over */
-                float a = rd(dl[0], dlN, dlW, d), b = rd(dl[1], dlN, dlW, d);
+                float a = rd(dl[0], dlN, dlW, d) * dGain, b = rd(dl[1], dlN, dlW, d) * dGain;
                 dl[0][(size_t)dlW] = x0 + softT(fb * (0.75f * a + 0.25f * b));
                 dl[1][(size_t)dlW] = x1 + softT(fb * (0.75f * b + 0.25f * a));
                 yl = a;
