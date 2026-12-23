@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Windows: less CPU load while knobs move or are automated with the window open <!-- no-announce -->
+- Resizing the window is smoother: the panel is stretched while you drag and drawn sharp once it stands still <!-- no-announce -->
 
 ## 2.6
 - Fix: the echo no longer chirps when its TIME is thrown from one end to the other, and the first echo after a program change is in tune at once. <!-- no-announce -->
