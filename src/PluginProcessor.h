@@ -7,6 +7,7 @@
  * host's tempo and position for the clock. The panel's buttons that act on the engine come through a small queue. */
 #pragma once
 #include <memory>
+#include "../common/SwtdSlide.h"
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <atomic>
 #include "Engine.h"
@@ -68,6 +69,7 @@ public:
     juce::MidiKeyboardState keyboardState;
     std::atomic<float> uiScale{0.9f};
     std::atomic<bool> mpeOn{false};              /* MPE: each note its own bend, pressure and slide (saved with the project) */
+    swtd::MpeSlide mpeSlide;                     /* MPE slide: UP ONLY / AROUND KNOB / OFF, its depth (saved with the project) */
     int mpeHeld[17] = {}, mpeRpn[17][2] = {};   /* (MPE detection) */
     std::atomic<bool> uiScaleSet{false};
     std::atomic<int> fxEditB{0};                /* the effects' A/B: which the knobs edit */
