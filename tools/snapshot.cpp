@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (TREEGONE) */
 /* A picture of the editor (a PNG), without a window: for checking the panel's drawing.
- *   TreegoneShot out.png [scale] [program] [a .syx to load first] */
+ *   TreegoneShot out.png [scale] [program] */
 #include <cstdlib>
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
@@ -14,11 +14,6 @@ int main(int argc, char **argv)
     float scale = argc > 2 ? (float)std::atof(argv[2]) : 1.0f;
     int prog = argc > 3 ? std::atoi(argv[3]) : 0;
     TreegoneProcessor proc;
-    if (argc > 4) {
-        juce::String msg;
-        proc.importSyx(juce::File(juce::String(argv[4])), msg);
-        std::printf("%s\n", msg.toRawUTF8());
-    }
     proc.setCurrentProgram(prog);
     proc.uiScale = 1.0f;
     {
