@@ -54,6 +54,7 @@ public:
         rvHp = 0.0f;
         std::memset(ph12, 0, sizeof ph12);
         std::memset(bbdLp, 0, sizeof bbdLp);
+        ewLp = 0.0f;
         std::memset(fbS, 0, sizeof fbS);
         std::memset(spAp, 0, sizeof spAp);
         std::memset(spW, 0, sizeof spW);
@@ -138,6 +139,7 @@ public:
             L[i] = x0 * gd + wl * gw;
             R[i] = x1 * gd + wr * gw;
         }
+        ewLp = flushDn(ewLp);
         for (int c = 0; c < 2; c++) {
             bbdLp[c] = flushDn(bbdLp[c]);
             fbS[c] = flushDn(fbS[c]);
@@ -162,7 +164,7 @@ private:
     swtd::Hall hall;
     int dlN = 1, dlW = 0, mdN = 1, mdW = 0, dlFill = 0, mdFill = 0, preN = 1, preW = 0;
     int spW[2] = {};
-    float rvHp = 0.0f, lfoPh = 0.0f, ph12[2][12] = {}, fbS[2] = {}, bbdLp[2] = {}, bbdWob = 0.0f, ringPh = 0.0f;
+    float rvHp = 0.0f, lfoPh = 0.0f, ph12[2][12] = {}, fbS[2] = {}, bbdLp[2] = {}, bbdWob = 0.0f, ewLp = 0.0f, ringPh = 0.0f;
     float spAp[2][16] = {}, spLp[2] = {}, spHp[2] = {};
     uint32_t seed = 0x13579BDFu;
 
@@ -171,6 +173,20 @@ private:
         float keep = tail;
         clear();
         tail = keep;
+    }
+    /* the BBD's width: the echoes' middle 9 ms late, without its lows, added left and taken off right - L + R stays
+     * exactly as without it, so nothing is lost in mono. Outside the loop: it doesn't add up */
+    inline void echoWidth(float &yl, float &yr)
+    {
+        md[0][(size_t)mdW] = 0.5f * (yl + yr);
+        const float m = rd(md[0], mdN, mdW, 0.009f * sr);
+        mdW = (mdW + 1) & (mdN - 1);
+        if (mdFill < mdN)
+            mdFill++;
+        ewLp += (m - ewLp) * (1.0f - std::exp(-2.0f * PI * 700.0f / sr));
+        const float sd = 0.6f * (m - ewLp);
+        yl += sd;
+        yr -= sd;
     }
     inline float rd(const std::vector<float> &b, int N, int w, float d) const
     {
@@ -243,12 +259,13 @@ private:
                 float fc = clampf(8000.0f - dlTime * 7000.0f, 1500.0f, 8000.0f);
                 float k = 1.0f - std::exp(-2.0f * PI * fc * isr);
                 for (int c = 0; c < 2; c++) {
-                    float y = rd(dl[c], dlN, dlW, d * (c ? 1.013f : 1.0f));
+                    float y = rd(dl[c], dlN, dlW, d);   /* (both sides at the same time: a late right side combs in mono) */
                     bbdLp[c] += (y - bbdLp[c]) * k;
                     float in = c ? x1 : x0;
                     dl[c][(size_t)dlW] = softT((in + bbdLp[c] * fb) * 0.9f) * 1.05f + 2e-6f * rndF(seed);
                     (c ? yr : yl) = bbdLp[c];
                 }
+                echoWidth(yl, yr);
             }
             dlW = (dlW + 1) & (dlN - 1);
             if (dlFill < dlN)
