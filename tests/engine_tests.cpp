@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include "Engine.h"
 #include "Presets.h"
+#include "stereo_check.h"
 #include "Sysex.h"
 #include <chrono>
 #include <algorithm>
@@ -706,6 +707,23 @@ int main(int argc, char **argv)
         std::printf("  VCM: off vs on %.3f, on vs on again %.6f\n", d1, d2);
         CHECK(d1 > 0.5, "VCM on must change the sound");
         CHECK(d2 == 0.0, "VCM must be repeatable");
+    }
+    /* the BBD's echoes: left and right at the same time (a late right side combs in mono), and still wide */
+    {
+        Fx fx;
+        fx.prepare(48000.0f);
+        std::vector<float> eL(96000), eR(96000);
+        uint32_t sd = 1;
+        for (int i = 24000; i < 26400; i++)      /* 50 ms of noise, once the time has settled */
+            eL[(size_t)i] = eR[(size_t)i] = 0.3f * rndF(sd);
+        for (int i = 0; i < 96000; i += 16) {
+            fx.set(FX_BBD, 127.0f, 128.0f, 80.0f, false, 0, 120.0f, 0.0f);
+            fx.process(&eL[(size_t)i], &eR[(size_t)i], 16);
+        }
+        const double late = rightLateMs(eL, eR, 48000, 26400, 60000);
+        const StereoCheck c = stereoCheck(eL, eR, 48000, 0, 26400);
+        std::printf("  echoes: right %.2f ms late, correlation %.2f\n", late, c.corr);
+        CHECK(std::fabs(late) < 0.05 && c.corr > 0.4 && c.corr < 0.97, "the echoes: %.2f ms apart, correlation %.2f", late, c.corr);
     }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
