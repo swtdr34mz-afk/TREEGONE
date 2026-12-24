@@ -75,8 +75,8 @@ constexpr float VOICE_GAIN = 0.30f;
 
 inline float envSec(float v) { return v <= 0.0f ? 0.0006f : 0.0006f * std::exp2(v * (15.5f / 127.0f)); }   /* 0.6 ms .. 27 s */
 inline float glideSec(float v) { return 0.0008f * std::exp2(v * (13.6f / 127.0f)); }
-inline float bip(int v) { return ((float)v - 127.0f) / 127.0f; }
-inline float levelG(int v) { return std::pow((float)v / 127.0f, 1.6f); }
+inline float bip(float v) { return ((float)v - 127.0f) / 127.0f; }
+inline float levelG(float v) { return std::pow((float)v / 127.0f, 1.6f); }
 inline float osc3Semis(int oct)                   /* osc 3's OCTAVE: LO, -2 .. +2 */
 {
     return oct == 0 ? -96.0f : (float)(oct - 3) * 12.0f;
@@ -86,7 +86,7 @@ inline float osc3Semis(int oct)                   /* osc 3's OCTAVE: LO, -2 .. +
 /* ------------------------------------------------------------------- setup --- */
 Engine::Engine()
 {
-    programInit(prog);
+    { Program p; programInit(p); prog = p; };
     tab = blepTables();
     uint32_t s = 0xC0FFEE11u;
     for (int i = 0; i <= MAXV; i++) {
@@ -139,12 +139,12 @@ void Engine::setProgram(const Program &p)
     prog.p[P_SEQ_ON] = 0;
     rec = false;
 }
-void Engine::setParam(int p, int v)
+void Engine::setParam(int p, float v)
 {
     if (p < 0 || p >= NPARAM)
         return;
-    int old = prog.p[p];
-    prog.p[p] = (int16_t)clampf((float)v, (float)PARAMS[p].lo, (float)PARAMS[p].hi);
+    const float old = prog.p[p];
+    prog.set(p, clampf(v, (float)PARAMS[p].lo, (float)PARAMS[p].hi));
     if (p == P_SPLIT_ON && old && !prog.p[p])
         bassStop();
 }
@@ -229,7 +229,7 @@ bool Engine::bassKey(int note, float vel, bool down)
 
 void Engine::bassPlay(int note, float vel, bool legato)
 {
-    const int16_t *P = prog.p;
+    const float *P = prog.p;
     Voice &v = V[MAXV];
     float target = (float)(note + (P[P_SPLIT_OCT] - 2) * 12);
     bool fresh = !v.on;
@@ -278,7 +278,7 @@ void Engine::bassStop()
 
 void Engine::key(int note, float vel, bool down)
 {
-    const int16_t *P = prog.p;
+    const float *P = prog.p;
     int at = -1;
     for (int i = 0; i < nKeys; i++)
         if (keys[i] == note)
@@ -364,7 +364,7 @@ void Engine::key(int note, float vel, bool down)
 void Engine::playNote(int k, int note, float vel)
 {
     /* the arp's and the sequencer's notes with UNISON on: each a stack of its own */
-    const int16_t *P = prog.p;
+    const float *P = prog.p;
     int n = 1;
     float det = 0.0f;
     if (P[P_UNISON] && k >= K_ARP) {
@@ -427,7 +427,7 @@ int Engine::findVoice()
 void Engine::startVoice(Voice &v, int k, int note, float vel, float det, bool retrig)
 {
     v.kFb = v.kDrv = -1.0f;
-    const int16_t *P = prog.p;
+    const float *P = prog.p;
     {   /* MPE: a note on its own channel starts with that channel's bend, pressure and slide */
         const bool own = mpe && noteCh >= 2;
         v.ch = noteCh;
@@ -513,7 +513,7 @@ void Engine::voiceKill(Voice &v)
 
 void Engine::unisonUpdate(bool newKey, bool keyUp)
 {
-    const int16_t *P = prog.p;
+    const float *P = prog.p;
     if (nKeys == 0) {
         stopNote(K_UNI);
         anyHeld = false;
@@ -760,7 +760,7 @@ bool Engine::clockBeat() const { return pos - std::floor(pos) < 0.5; }
 
 void Engine::clockChunk()
 {
-    const int16_t *P = prog.p;
+    const float *P = prog.p;
     float dt = (float)CH / sr;
     bpmNow = hostSync ? (float)hostBpm : (float)P[P_BPM];
     pos += (double)(dt * bpmNow / 60.0f);
@@ -834,7 +834,7 @@ void Engine::arpRebuild()
 
 void Engine::arpStep()
 {
-    const int16_t *P = prog.p;
+    const float *P = prog.p;
     if (arpN == 0)
         return;
     if (arpPlaying >= 0) {
@@ -918,7 +918,7 @@ void Engine::polyStep()
  * past the top, so it ends sharp), decay and release exponential; tscale: VINTAGE's spread */
 float Engine::envTarget(Env &e, int base, float tscale, float *tgt, bool *att) const
 {
-    const int16_t *Q = prog.p + base;
+    const float *Q = prog.p + base;
     *att = false;
     if (e.st == ES_ATT && e.v >= 0.9999f) {
         e.v = 1.0f;
@@ -949,7 +949,7 @@ float Engine::envTarget(Env &e, int base, float tscale, float *tgt, bool *att) c
 /* --------------------------------------------------------------- the voice --- */
 void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
 {
-    const int16_t *P = prog.p;
+    const float *P = prog.p;
     const float dt = (float)CH / sr, isr = 1.0f / sr;
     const float vint = (float)P[P_VINTAGE] / 127.0f;
 
@@ -1311,7 +1311,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
 /* ------------------------------------------------------------------ render --- */
 void Engine::chunk()
 {
-    const int16_t *P = prog.p;
+    const float *P = prog.p;
     const float dt = (float)CH / sr;
     {
         const float in[3] = {bendV, mwV, prV}, kc = 1.0f - std::exp(-dt / 0.005f);
@@ -1333,7 +1333,7 @@ void Engine::chunk()
         float hz;
         bool synced = P[P_LFO_SYNC] != 0;
         if (synced) {
-            int i = std::min(15, std::max(0, P[P_LFO_FREQ] * 16 / 256));
+            int i = std::min(15, std::max(0, (int)(P[P_LFO_FREQ] * 16 / 256)));
             hz = bpmNow / 60.0f / LFO_SYNC_Q[i];
         } else
             hz = lfoHzOf(P[P_LFO_FREQ]);

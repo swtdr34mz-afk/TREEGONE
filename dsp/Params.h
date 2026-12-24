@@ -92,9 +92,9 @@ extern const char *const ARPMODE_NAME[NARPMODE];
 extern const char *const KEYMODE_NAME[NKEYMODE];
 
 /* PITCH: the knob's value as semitones (fine round the middle, wide at the ends: the Trigon's) */
-float pitchSemis(int v);
+float pitchSemis(float v);
 /* the LFO's rate (Hz), free */
-float lfoHzOf(int v);
+float lfoHzOf(float v);
 /* the value as the display shows it */
 void paramText(int p, int v, char *out, int n, bool synced = false);
 /* the three characters of the Trigon's LED display for a value */

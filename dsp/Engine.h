@@ -32,6 +32,23 @@ constexpr int MAXV = 12, CH = 16, NKEYS = 32;
 enum { SM_G1, SM_G2, SM_G3, SM_GN, SM_CUT, SM_ENV, SM_RES, SM_FB, SM_DRV, SM_AMP, SM_PGM, SM_PAN, SM_PW1, SM_PW2, SM_PW3,
        SM_MODE, NSM };
 
+/* the program as it sounds: a knob on its way (swtd::Glide) is between two steps. (Program's own p: whole numbers) */
+struct Live : Program {
+    float p[NPARAM];
+    Live &operator=(const Program &o)
+    {
+        static_cast<Program &>(*this) = o;
+        for (int i = 0; i < NPARAM; i++)
+            p[i] = o.p[i];
+        return *this;
+    }
+    void set(int i, float v)
+    {
+        p[i] = v;
+        Program::p[i] = (int16_t)(v < 0.0f ? v - 0.5f : v + 0.5f);
+    }
+};
+
 class Engine
 {
 public:
@@ -40,7 +57,7 @@ public:
     void prepare(double sampleRate);
     void setProgram(const Program &p);           /* the whole program, any time (a block's start) */
     const Program &program() const { return prog; }
-    void setParam(int p, int v);
+    void setParam(int p, float v);
     void setVoices(int n);                       /* 6 or 12 */
     void setQuality(int q) { quality = q ? 1 : 0; }   /* 1 HIGH: the filters at 4x; 0 ECO: 2x */
     int voiceCount() const { return nVoices; }
@@ -123,7 +140,7 @@ private:
         float gmul = 1.0f;                       /* (the LOW SPLIT voice: its VOLUME) */
     };
 
-    Program prog;
+    Live prog;
     swtd_vcm_card_t vcm[MAXV + 1];              /* VCM: a card per voice */
     float vcmAmt = -1.0f;
     Voice V[MAXV + 1];                           /* the last: LOW SPLIT's voice */
