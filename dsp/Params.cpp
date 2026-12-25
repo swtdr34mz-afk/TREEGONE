@@ -147,7 +147,7 @@ const ParamDef PARAMS[NPARAM] = {
 /* PITCH, osc 2 and 3: the middle (188, where the factory programs keep it) is in tune; a few steps either side are
  * cents (the factory's 193 and 182 a slight beat), further out semitones, up to +7 at the top and a fifth down at
  * 120; under 120 the knob goes on down, to two octaves under */
-float pitchSemis(int v)
+float pitchSemis(float v)
 {
     if (v >= 188) {
         float x = (float)(v - 188) / 66.0f;
@@ -160,7 +160,7 @@ float pitchSemis(int v)
     return -7.0f - 17.0f * (float)(120 - v) / 120.0f;
 }
 
-float lfoHzOf(int v) { return 0.03f * std::exp2((float)v * (14.5f / 255.0f)); }
+float lfoHzOf(float v) { return 0.03f * std::exp2((float)v * (14.5f / 255.0f)); }
 
 static const char *const LFOSYNC_NAME[16] = {"8 bars", "4 bars", "2 bars", "1 bar", "1/2 dot", "1/2",   "1/4 dot", "1/4",
                                              "1/4 T",  "1/8 dot", "1/8",  "1/8 T", "1/16",    "1/16 T", "1/32", "1/64"};
