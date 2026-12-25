@@ -776,6 +776,7 @@ void Panel::programMenu(juce::Rectangle<int> screen)
         m.addItem(-1, "(WRITE keeps the sound as a program of your own)", false, false);
     m.addSeparator();
     m.addItem(900000, "MPE (each note its own bend, pressure, slide)", true, proc.mpeOn.load());
+    proc.mpeSlide.addTo(m, 900200, proc.mpeOn.load());
     {   /* VCM: each voice its own small, fixed character, as on an instrument built from voice cards */
         juce::PopupMenu vm;
         const float vcur = proc.apvts.getRawParameterValue("vcm")->load();
@@ -789,6 +790,7 @@ void Panel::programMenu(juce::Rectangle<int> screen)
             if (auto *vp = self->proc.apvts.getParameter("vcm")) vp->setValueNotifyingHost(vp->convertTo0to1((float)((r - 900100) * 25)));
         } else if (self && r == 900000) {
             self->proc.mpeOn = !self->proc.mpeOn.load();
+        } else if (self && self->proc.mpeSlide.handle(r, 900200)) {
         } else if (self && r > 0) {
             self->proc.setCurrentProgram(r - 1);
             self->shownParam = -1;
