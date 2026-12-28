@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (TREEGONE) */
 #include "Presets.h"
+#include "EnvReach.h"
 #include <cstdio>
 #include <initializer_list>
 #include <utility>
@@ -277,6 +278,8 @@ struct Bank {
                                     {P_LFO_F1, 1}, {P_FXB_TYPE, FX_ROOM}, {P_FXB_MIX, 16}, {P_FXB_P1, 120}, {P_FXB_P2, 56},
                                     {P_GLIDE, 1}, {P_GLIDE_RATE, 30}, {P_GLIDE_MODE, GM_TIME_LEGATO}});
         p[i++] = make("Basic Program", {});
+        for (auto &x : p)   /* (made with the envelope's shorter reach: the same sound on the longer one) */
+            x.p[P_F_ENV_AMT] = (int16_t)swtd_reach_upgrade(&ENV_REACH, (float)x.p[P_F_ENV_AMT]);
     }
 };
 const Bank &bank()

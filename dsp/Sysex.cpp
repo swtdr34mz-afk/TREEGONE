@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (TREEGONE) */
 #include "Sysex.h"
+#include "EnvReach.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -70,7 +71,7 @@ void fromTrigon(const unsigned char *b, Program &p)
     set(P_A_VEL, bit(33));
     set(P_PGM_VOL, b[34]);
     set(P_PAN_SPREAD, b[35]);
-    set(P_F_ENV_AMT, b[36]);
+    set(P_F_ENV_AMT, (int)swtd_reach_upgrade(&ENV_REACH, (float)b[36]));   /* (the hardware's reach) */
     set(P_F_ATT, b[40]);
     set(P_A_ATT, b[41]);
     set(P_F_DEC, b[42]);
