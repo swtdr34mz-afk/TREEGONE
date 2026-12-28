@@ -23,7 +23,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 NAME = "TREEGONE"
-ENGINE = ["dsp/Engine.cpp", "dsp/AnalogOut.h", "dsp/Engine.h", "dsp/swtd_vcm.h", "dsp/swtd_hall.h", "dsp/Params.cpp", "dsp/Params.h", "dsp/Presets.cpp", "dsp/Presets.h",
+ENGINE = ["dsp/Engine.cpp", "dsp/AnalogOut.h", "dsp/Engine.h", "dsp/swtd_vcm.h", "dsp/swtd_hall.h", "dsp/Params.cpp", "dsp/Params.h", "dsp/EnvReach.h", "dsp/Presets.cpp", "dsp/Presets.h",
           "dsp/Dsp.h", "dsp/Fx.h"]
 
 
@@ -66,6 +66,10 @@ def main():
     shared = os.path.join(proj, "common")   # (dsp/ takes its echo from the submodule common/)
     os.makedirs(shared, exist_ok=True)
     shutil.copy2(os.path.join(ROOT, "common", "swtd_delay.h"), os.path.join(shared, "swtd_delay.h"))
+    # (the filter envelope keeps its old reach here: the MPC saves the knobs without a version, an old project could not be told)
+    os.makedirs(os.path.join(proj, "common"), exist_ok=True)
+    with open(os.path.join(ROOT, "common", "SwtdReach.h")) as r, open(os.path.join(proj, "common", "SwtdReach.h"), "w") as w:
+        w.write("#define SWTD_REACH_OLD 1\n" + r.read())
 
     argv = [sys.executable, sdk_build, proj, "--target", a.target]
     if a.toolchain:

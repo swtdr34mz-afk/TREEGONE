@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (TREEGONE) */
 #include "Engine.h"
+#include "EnvReach.h"
 #include <algorithm>
 #include <vector>
 
@@ -1029,7 +1030,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     /* the filter */
     int ft = P[P_F_TYPE];
     float vel = v.vel;
-    float famt = bip(P[P_F_ENV_AMT]) * 8.0f * (P[P_F_VEL] ? 0.25f + 0.75f * vel : 1.0f);
+    float famt = (bip(P[P_F_ENV_AMT]) * 8.0f + swtd_reach_more(&ENV_REACH, (float)P[P_F_ENV_AMT])) * (P[P_F_VEL] ? 0.25f + 0.75f * vel : 1.0f);
     float ktr = P[P_F_KEY] == 2 ? 1.0f : P[P_F_KEY] == 1 ? 0.5f : 0.0f;
     float cutOct = knobSm[0][1] * (10.0f / 164.0f) + (mpeOwn ? v.mslide * 4.0f : 0.0f) + ktr * (v.p - 60.0f) / 12.0f + 0.35f * vint * v.vr[3] +
                    (P[P_AT_FILT] ? 4.0f * at : 0.0f) + vk.cutoff;
